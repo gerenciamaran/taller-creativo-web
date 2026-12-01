@@ -37,7 +37,13 @@
     if (st === "APPROVED") {
       document.title = "Pago aprobado · Academia Taller Creativo";
       title.textContent = "¡Pago aprobado! Gracias por tu compra";
-      lead.textContent = "Tu acceso ya está activo para " + (r.email || "tu correo") + ". Entra con ese mismo correo: te enviamos un código de 6 dígitos y ves tus guías en «Mis cursos».";
+      var pre = r.presale_titles || [];
+      if (pre.length) {
+        title.textContent = "¡Pago aprobado! Tu preventa quedó reservada";
+        lead.textContent = (pre.length === (r.titles || []).length ? "" : "Las guías que no son de preventa ya están activas. ") + "Tu cupo está reservado en la preventa (" + pre.join(", ") + ") para " + (r.email || "tu correo") + ". Esa guía se abre en el lanzamiento: entra con el mismo correo (te enviamos un código de 6 dígitos) y la verás en «Mis cursos» apenas esté disponible.";
+      } else {
+        lead.textContent = "Tu acceso ya está activo para " + (r.email || "tu correo") + ". Entra con ese mismo correo: te enviamos un código de 6 dígitos y ves tus guías en «Mis cursos».";
+      }
       list(r.titles);
       try { localStorage.removeItem("tc_cart"); } catch (e) {}
       document.querySelectorAll("[data-cart-count]").forEach(function (el) { el.hidden = true; });

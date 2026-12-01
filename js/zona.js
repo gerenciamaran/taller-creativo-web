@@ -99,7 +99,7 @@
   // Cursos que el usuario puede ver: los suyos y, si es administrador, todos (también los borradores).
   function loadCourses() {
     return sb.from("courses")
-      .select("slug,title,category,grad,cover_path,status,sort_order,price_cop,price_usd,list_price_cop,list_price_usd,short,promise,who,bullets,learn,extras,kit,course_modules(id,position,title,course_lessons(id,position,title,exercise))")
+      .select("slug,title,category,grad,cover_path,status,sort_order,price_cop,price_usd,list_price_cop,list_price_usd,presale_percent,short,promise,who,bullets,learn,extras,kit,course_modules(id,position,title,course_lessons(id,position,title,exercise))")
       .order("sort_order").then(function (r) {
         if (r.error) throw r.error;
         COURSES = {};
@@ -241,17 +241,20 @@
             pdfBtn.disabled = true;
             openPdf(slug, true).catch(function (err) { setMsg(err.message, "err"); }).then(function () { pdfBtn.disabled = false; });
           });
+          var pre = Number(c.presale_percent) > 0;
           var card = el("article", { class: "dm-card" }, [
             cover,
             el("div", { class: "dm-body" }, [
-              el("span", { class: "dm-tag", text: c.cat }),
+              el("span", { class: "dm-tag", text: pre ? c.cat + " · Preventa" : c.cat }),
               el("h2", {}, [el("a", { href: href, text: c.title })]),
               el("p", { class: "dm-by", text: "Una guía de Academia Taller Creativo" }),
               el("div", { class: "dm-progress" }, [
                 el("div", { class: "dm-line", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(total ? Math.round((d * 100) / total) : 0) }, [line]),
-                el("p", { class: "dm-ptext", text: progressText(d, total) })
+                el("p", { class: "dm-ptext", text: pre ? "Preventa: tu cupo está reservado. La guía se abre en el lanzamiento y aparecerá aquí." : progressText(d, total) })
               ]),
-              el("div", { class: "dm-actions" }, [
+              el("div", { class: "dm-actions" }, pre ? [
+                el("a", { class: "btn btn-ghost dm-start", href: href, text: "Ver mi preventa" })
+              ] : [
                 el("a", { class: "btn dm-start", href: href, text: d >= total && total ? "Repasar →" : d ? "Continuar →" : "Empezar →" }),
                 pdfBtn,
                 el("span", { class: "dm-link soon", title: "Muy pronto", text: "Certificado · pronto" })
@@ -297,6 +300,12 @@
         ]).then(function (res) {
           show($("loading"), false);
           if (res[0].error || !res[0].data) return show($("denied"), true);
+          if (Number(c.presale_percent) > 0) {
+            var dn = $("denied");
+            dn.querySelector("h2").textContent = "Preventa: tu cupo está reservado";
+            dn.querySelector("p").textContent = "«" + c.title + "» se abre en el lanzamiento. Cuando esté lista, la verás aquí con su guía en PDF y sus lecciones.";
+            return show(dn, true);
+          }
           var done = {};
           (res[1].data || []).forEach(function (p) { done[p.lesson_id] = true; });
           var videos = {};

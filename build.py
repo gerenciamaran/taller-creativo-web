@@ -363,7 +363,7 @@ def write(rel, text):
 # paquetes, una página por curso y datos estructurados. Así Google ve el contenido sin ejecutar JavaScript. En el
 # navegador js/catalog.js lo vuelve a pintar con lo último de la base. Un curso nuevo funciona al instante por la
 # plantilla guia.html; al volver a ejecutar `python build.py` y subirlo, también queda como página fija.
-CAT_SELECT = ("courses?select=slug,title,category,short,promise,who,bullets,learn,extras,kit,grad,cover_path,price_cop,price_usd,list_price_cop,list_price_usd,"
+CAT_SELECT = ("courses?select=slug,title,category,short,promise,who,bullets,learn,extras,kit,grad,cover_path,price_cop,price_usd,list_price_cop,list_price_usd,presale_percent,"
               "sort_order,updated_at,course_modules(id,position,title,course_lessons(id,position,title,exercise))"
               "&status=eq.publicado&order=sort_order.asc")
 _CAT = None
@@ -446,6 +446,36 @@ def svg_icon(d):
     return f'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="{d}"/></svg>'
 
 
+def is_presale(c):
+    return float(c.get("presale_percent") or 0) > 0
+
+
+def pct_text(c):
+    return str(float(c["presale_percent"])).rstrip("0").rstrip(".").replace(".", ",")
+
+
+def presale_label(c):
+    return f"Preventa −{pct_text(c)} %"
+
+
+def titles_join(arr):
+    return ", ".join(arr[:-1]) + " y " + arr[-1] if len(arr) > 1 else "".join(arr)
+
+
+def presale_banner(courses):
+    """Aviso sobre las guías (igual que TC.presaleBanner en js/catalog.js): lo que está en preventa y lo que se vende ya."""
+    pre = [c for c in courses if is_presale(c)]
+    now = [c for c in courses if not is_presale(c)]
+    if not pre:
+        return ""
+    pct = max(float(c["presale_percent"]) for c in pre)
+    pct_s = str(pct).rstrip("0").rstrip(".").replace(".", ",")
+    out = f'<b>Preventa abierta · {pct_s} % de descuento</b> en {e(titles_join([c["title"] for c in pre]))}. Pagas hoy y tu acceso se activa en el lanzamiento.'
+    if now:
+        out += f' Disponibles ahora, con acceso inmediato: {e(titles_join([c["title"] for c in now]))}.'
+    return out
+
+
 def card_html(c):
     """Ficha del catálogo (misma estructura que courseCard() en js/catalog.js)."""
     href = f"/guias/{c['slug']}"
@@ -453,12 +483,13 @@ def card_html(c):
     inner = (f'<img src="{e(cover)}" alt="Portada de la guía {e(c["title"])}" loading="lazy" width="960" height="504">' if cover else course_icon(c["slug"]))
     cat_icon = svg_icon(CAT_PATHS.get(c["grad"], CAT_PATHS["g-draw"]))
     top = (f'<a class="guia-top {"has-cover" if cover else e(c["grad"])}" href="{href}" aria-label="Ver {e(c["title"])}">{inner}'
-           f'<span class="g-play">{svg_icon(PLAY_PATH)}</span><span class="g-cat">{cat_icon}{e(c.get("category") or "Guía")}</span></a>')
+           f'<span class="g-play">{svg_icon(PLAY_PATH)}</span><span class="g-cat">{cat_icon}{e(c.get("category") or "Guía")}</span>'
+           + (f'<span class="g-presale">{e(presale_label(c))}</span>' if is_presale(c) else "") + '</a>')
     return (f'<article class="guia {e(str(c["grad"]).replace("g-", "gc-"))}">{top}'
             f'<div class="guia-body"><h3><a href="{href}">{e(c["title"])}</a></h3><p class="g-short">{e(c["short"] or "")}</p>'
             f'<p class="g-meta"><i>{svg_icon(PLAY_PATH)}</i>{c["n_mod"]} módulos · {c["n_les"]} lecciones</p>'
             f'<div class="guia-foot">{price_block(c)}'
-            f'<button type="button" class="btn btn-sm btn-ghost" data-add="{e(c["slug"])}" data-label="Agregar"><span class="lbl">Agregar</span></button></div>'
+            f'<button type="button" class="btn btn-sm btn-ghost" data-add="{e(c["slug"])}" data-label="{"Reservar" if is_presale(c) else "Agregar"}"><span class="lbl">{"Reservar" if is_presale(c) else "Agregar"}</span></button></div>'
             f'<a class="g-cta" href="{href}"><span class="g-cta-l">{svg_icon(PLAY_PATH)}Ver curso</span><span aria-hidden="true">›</span></a></div></article>')
 
 
@@ -489,7 +520,7 @@ def course_title(c):
 
 
 def course_desc(c):
-    return f'{(c.get("promise") or c.get("short") or "").strip()} {c["n_mod"]} módulos, {c["n_les"]} lecciones. Acceso inmediato y garantía de 7 días.'.strip()
+    return f'{(c.get("promise") or c.get("short") or "").strip()} {c["n_mod"]} módulos, {c["n_les"]} lecciones. {"Preventa con " + pct_text(c) + " % de descuento y garantía de 7 días." if is_presale(c) else "Acceso inmediato y garantía de 7 días."}'.strip()
 
 
 def course_keywords(c):
@@ -511,14 +542,17 @@ def course_body(c, others):
         oc = cover_url(o)
         top = f'<span class="more-top {"has-cover" if oc else e(o["grad"])}">' + (f'<img src="{e(oc)}" alt="Portada de la guía {e(o["title"])}">' if oc else course_icon(o["slug"])) + "</span>"
         more += f'<a class="more-card" href="/guias/{e(o["slug"])}">{top}<span class="more-body"><b>{e(o["title"])}</b>{price_el(o["price_cop"], o["price_usd"])}</span></a>'
-    buy = f'<button type="button" class="btn btn-block" data-add="{e(c["slug"])}" data-label="Agregar al carrito"><span class="lbl">Agregar al carrito</span></button>'
+    pre = is_presale(c)
+    buy_label = "Reservar en preventa" if pre else "Agregar al carrito"
+    buy = f'<button type="button" class="btn btn-block" data-add="{e(c["slug"])}" data-label="{buy_label}"><span class="lbl">{buy_label}</span></button>'
     cover_html = f'<img src="{e(cover)}" alt="Portada de la guía {e(c["title"])}">' if cover else course_icon(c["slug"])
     out = ('<section class="chero"><div class="wrap chero-in"><div class="chero-copy">'
            f'<p class="crumbs"><a href="/">Inicio</a> › <a href="/#guias">Guías</a> › {e(c.get("category") or "Guía")}</p>'
-           f'<span class="pill">Guía en PDF · {c["n_mod"]} módulos · {c["n_les"]} lecciones</span>'
+           + (f'<span class="pill pill-presale">{e(presale_label(c))}</span> ' if pre else "")
+           + f'<span class="pill">Guía en PDF · {c["n_mod"]} módulos · {c["n_les"]} lecciones</span>'
            f'<h1>{e(c["title"])}</h1><p class="lead">{e(c.get("promise") or "")}</p>'
            + (f'<p class="who"><b>¿Para quién es?</b> {e(c["who"])}</p>' if c.get("who") else "")
-           + '<ul class="ticks"><li>Paso a paso, sin experiencia previa</li><li>Ejercicio práctico al final de cada lección</li><li>Acceso inmediato tras el pago · Garantía de 7 días</li></ul></div>'
+           + '<ul class="ticks"><li>Paso a paso, sin experiencia previa</li><li>Ejercicio práctico al final de cada lección</li><li>' + (f"Preventa: pagas hoy con {pct_text(c)} % de descuento y el acceso se abre en el lanzamiento" if pre else "Acceso inmediato tras el pago") + ' · Garantía de 7 días</li></ul></div>'
            f'<aside class="buybox"><div class="buybox-cover {"has-cover" if cover else e(c["grad"])}">{cover_html}</div>'
            '<div class="currency small" role="group" aria-label="Moneda"><button type="button" data-cur="cop" aria-pressed="true">COP Pesos</button><button type="button" data-cur="usd" aria-pressed="false">US$ Dólares</button></div>'
            f'<div class="buybox-price">{price_block(c, "b", "price")}<span>Acceso de por vida</span></div>{buy}'
@@ -529,11 +563,12 @@ def course_body(c, others):
            + f'<h2 class="left">Contenido de la guía</h2><p class="sub left">{c["n_mod"]} módulos · {c["n_les"]} lecciones, cada una con su ejercicio.</p><div class="mods">{mods}</div></div><div class="side">'
            + (f'<div class="side-card"><h3>Qué incluye</h3><ul class="checks-sm">{ul(c.get("extras"))}</ul></div>' if c.get("extras") else "")
            + (f'<div class="side-card"><h3>Para empezar necesitas</h3><ul class="checks-sm">{ul(c.get("kit"))}</ul><p class="mini">La guía te dice qué comprar según tu presupuesto. No necesitas experiencia previa.</p></div>' if c.get("kit") else "")
-           + '<div class="side-card soft"><h3>Entrega</h3><p>Apenas se confirma el pago recibes acceso a la guía en PDF y a sus lecciones en tu zona de alumnos. Si hay videos, los ves ahí mismo.</p></div></div></div></section>'
+           + ('<div class="side-card soft"><h3>Cómo funciona la preventa</h3><p>Al pagar quedas inscrita con el descuento de preventa. Cuando abramos el curso verás la guía en PDF y sus lecciones en tu zona de alumnos, con el mismo correo.</p></div></div></div></section>' if pre else
+              '<div class="side-card soft"><h3>Entrega</h3><p>Apenas se confirma el pago recibes acceso a la guía en PDF y a sus lecciones en tu zona de alumnos. Si hay videos, los ves ahí mismo.</p></div></div></div></section>')
            + read("garantia.html") + read("faq.html")
            + (f'<section class="section"><div class="wrap"><h2>También te puede interesar</h2><div class="more">{more}</div></div></section>' if others else "")
            + f'<div class="buybar"><div class="buybar-in"><div class="buybar-price"><small>{e(c["title"])}</small>{price_el(c["price_cop"], c["price_usd"], "b")}</div>'
-           '<button type="button" class="btn" data-add="' + e(c["slug"]) + '" data-label="Agregar"><span class="lbl">Agregar</span></button></div></div>')
+           '<button type="button" class="btn" data-add="' + e(c["slug"]) + '" data-label="' + ("Reservar" if pre else "Agregar") + '"><span class="lbl">' + ("Reservar" if pre else "Agregar") + '</span></button></div></div>')
     return out
 
 
@@ -569,7 +604,7 @@ SHIPPING_DIGITAL = {"@type": "OfferShippingDetails", "shippingRate": {"@type": "
 def course_ld(c, others_unused=None):
     url = f"{SITE}/guias/{c['slug']}"
     img = cover_url(c) or SITE + "/img/og-taller-creativo.jpg"
-    offer = {"@type": "Offer", "url": url, "priceCurrency": "COP", "price": str(round(float(c["price_cop"]))), "availability": "https://schema.org/InStock",
+    offer = {"@type": "Offer", "url": url, "priceCurrency": "COP", "price": str(round(float(c["price_cop"]))), "availability": "https://schema.org/PreOrder" if is_presale(c) else "https://schema.org/InStock",
              "category": "Paid", "seller": {"@id": SITE + "/#org"},
              "hasMerchantReturnPolicy": RETURN_POLICY, "shippingDetails": SHIPPING_DIGITAL}
     return {"@context": "https://schema.org", "@graph": [
@@ -621,11 +656,13 @@ def build_index():
     cat = fetch_catalog()
     cards = '\n        <p class="note" id="guias-loading">Cargando las guías…</p><noscript><p class="note">Activa JavaScript para ver el catálogo de guías.</p></noscript>'
     packs = ""
+    banner = ""
     min_cop = 24000
     ld_graph = [ORG, {"@type": "WebSite", "@id": SITE + "/#web", "url": SITE, "name": "Academia Taller Creativo", "inLanguage": "es", "publisher": {"@id": SITE + "/#org"}}]
     if cat["ok"]:
         by_slug = {c["slug"]: c for c in cat["courses"]}
         cards = "\n        " + "\n        ".join(card_html(c) for c in cat["courses"])
+        banner = presale_banner(cat["courses"])
         packs = "\n        " + "\n        ".join(pack_html(b, by_slug) for b in cat["bundles"])
         min_cop = min(float(c["price_cop"]) for c in cat["courses"])
         ld_graph.append({"@type": "ItemList", "name": "Guías de la Academia Taller Creativo", "itemListElement": [
@@ -652,6 +689,7 @@ def build_index():
     <div class="wrap">
       <h2>Nuestras guías</h2>
       <p class="sub">Guías descargables en PDF, paso a paso y con diagramas reales, para aprender rápido y, si quieres, convertirlo en un ingreso extra. Elige una o llévate varias y el mejor precio se aplica solo.</p>
+      <p class="presale-banner" id="presale-banner"{"" if banner else " hidden"}>{banner}</p>
       <div class="currency" role="group" aria-label="Moneda">
         <button type="button" data-cur="cop" aria-pressed="true">COP Pesos</button>
         <button type="button" data-cur="usd" aria-pressed="false">US$ Dólares</button>

@@ -175,7 +175,7 @@
     keys.forEach(function (k) {
       var li = document.createElement("li");
       li.innerHTML = '<span class="ci-name"></span><span class="ci-price"></span><button type="button" class="ci-x" aria-label="Quitar"></button>';
-      li.querySelector(".ci-name").textContent = titleOf(k);
+      li.querySelector(".ci-name").textContent = titleOf(k) + (TC.presale && TC.presale(TC.course(k)) ? " · preventa" : "");
       li.querySelector(".ci-price").textContent = money(TC.course(k) ? TC.unit(TC.course(k), currency) : 0);
       li.querySelector(".ci-x").textContent = "×";
       li.querySelector(".ci-x").setAttribute("aria-label", "Quitar " + titleOf(k));
@@ -193,7 +193,10 @@
     var sv = drawer.querySelector(".cart-saving");
     sv.textContent = saving > 0 ? "Ahorras " + money(saving) : "";
     sv.hidden = saving <= 0;
-    drawer.querySelector(".cart-hint").textContent = hintFor(n, keys);
+    var hint = hintFor(n, keys);
+    var pre = keys.filter(function (k) { return TC.presale && TC.presale(TC.course(k)); }).map(titleOf);
+    if (pre.length) hint = (hint ? hint + " " : "") + "Preventa (" + pre.join(", ") + "): se paga hoy y el acceso se abre en el lanzamiento.";
+    drawer.querySelector(".cart-hint").textContent = hint;
 
     // Botones de pago
     var sku = pr.sku;

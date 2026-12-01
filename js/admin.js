@@ -103,7 +103,7 @@
         thumb,
         el("div", { class: "ac-body" }, [
           el("div", { class: "ac-top" }, [el("h3", { text: c.title }), el("span", { class: "chip2 " + (pub ? "pub" : "draft"), text: pub ? "Publicado" : "Borrador" })]),
-          el("p", { class: "muted", text: "/guias/" + c.slug + " · " + c.modules.length + " módulos · " + lessons + " lecciones · " + (videoCount[c.slug] || 0) + " con video · " + money(c.price_cop) + " COP / US$" + Number(c.price_usd) + (Number(c.list_price_cop) > c.price_cop ? " · normal " + money(c.list_price_cop) : "") }),
+          el("p", { class: "muted", text: "/guias/" + c.slug + " · " + c.modules.length + " módulos · " + lessons + " lecciones · " + (videoCount[c.slug] || 0) + " con video · " + money(c.price_cop) + " COP / US$" + Number(c.price_usd) + (Number(c.list_price_cop) > c.price_cop ? " · normal " + money(c.list_price_cop) : "") + (Number(c.presale_percent) > 0 ? " · PREVENTA −" + Number(c.presale_percent) + " %" : "") }),
           el("div", { class: "vactions" }, actions)
         ])
       ]));
@@ -197,6 +197,7 @@
         price_usd: base ? Number(base.price_usd) : 14,
         list_price_cop: base ? (base.list_price_cop == null ? "" : base.list_price_cop) : 60000,
         list_price_usd: base ? (base.list_price_usd == null ? "" : Number(base.list_price_usd)) : 17,
+        presale_percent: base ? Number(base.presale_percent) || 0 : 0,
         status: base ? base.status : "borrador",
         sort_order: base ? base.sort_order : (courses.length + 1) * 10,
         pdf: pdf ? { size: pdf.metadata && pdf.metadata.size } : null,
@@ -240,6 +241,7 @@
     var pu = input(ed.price_usd, { type: "number", min: "0", step: "0.5" }); pu.addEventListener("input", function () { ed.price_usd = pu.value; });
     var lc = input(ed.list_price_cop, { type: "number", min: "0", step: "100" }); lc.addEventListener("input", function () { ed.list_price_cop = lc.value; });
     var lu = input(ed.list_price_usd, { type: "number", min: "0", step: "0.5" }); lu.addEventListener("input", function () { ed.list_price_usd = lu.value; });
+    var pre = input(ed.presale_percent, { type: "number", min: "0", max: "90", step: "1" }); pre.addEventListener("input", function () { ed.presale_percent = pre.value; });
     var order = input(ed.sort_order, { type: "number", step: "10" }); order.addEventListener("input", function () { ed.sort_order = order.value; });
 
     host.appendChild(el("section", { class: "panel" }, [
@@ -259,7 +261,7 @@
         field("Precio de venta en pesos (COP) *", pc, "Lo que paga quien compra solo este curso (el de promoción)."), field("Precio de venta en dólares (US$) *", pu), field("Orden en el catálogo", order, "Los números más bajos salen primero.")
       ]),
       el("div", { class: "grid3" }, [
-        field("Precio normal en pesos (COP), tachado", lc, "Opcional. Si lo dejas vacío o es menor que el de venta, no se muestra tachado."), field("Precio normal en dólares (US$), tachado", lu), el("div", {})
+        field("Precio normal en pesos (COP), tachado", lc, "Opcional. Si lo dejas vacío o es menor que el de venta, no se muestra tachado."), field("Precio normal en dólares (US$), tachado", lu), field("Preventa: % de descuento (0 = no está en preventa)", pre, "Si es mayor que 0 el curso se vende como preventa: los compradores quedan inscritos pero el acceso se abre cuando lo pongas en 0. Pon en el precio de venta el valor ya rebajado y el precio de lanzamiento como precio normal (tachado).")
       ])
     ]));
 
@@ -463,7 +465,11 @@
     ed.modules.forEach(function (m) { m.lessons.forEach(function (l) { if (l.id) keep[l.id] = true; }); });
     var orphanVideos = ed.originalLessons.filter(function (x) { return !keep[x.id] && x.video; }).map(function (x) { return x.video.video_path; });
     button.disabled = true; button.textContent = "Guardando…";
+    var presaleValue = Math.min(90, Math.max(0, Number(ed.presale_percent) || 0));
     sb.rpc("save_course", { p: payload }).then(function (r) {
+      if (r.error) return r;
+      return sb.rpc("set_course_presale", { p_slug: ed.slug, p_percent: presaleValue });
+    }).then(function (r) {
       button.disabled = false; button.textContent = "Guardar curso";
       if (r.error) return err(r.error);
       if (orphanVideos.length) sb.storage.from("videos").remove(orphanVideos);

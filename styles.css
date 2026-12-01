@@ -735,3 +735,9 @@ textarea.fin { resize: vertical; }
 .ac-thumb-pack { width: 100%; max-width: 280px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; display: block; background: var(--sand); }
 .trow .tier-hint { font-size: .85rem; color: var(--ink-soft); }
 .pack .pack-img { height: auto; }
+
+/* Preventa */
+.g-presale { position: absolute; left: 12px; top: 12px; padding: 7px 14px; border-radius: 999px; background: var(--yellow); color: var(--navy); font-weight: 800; font-size: .82rem; line-height: 1; letter-spacing: .02em; box-shadow: 0 4px 12px rgba(0, 0, 0, .2); }
+.pill-presale { background: var(--pink); color: #fff; margin-right: 6px; }
+.presale-banner { margin: 0 auto 22px; max-width: 880px; padding: 14px 20px; border-radius: 16px; background: #FFF6DC; border: 2px solid var(--yellow); color: var(--navy); font-size: .98rem; line-height: 1.5; text-align: center; }
+.presale-banner[hidden] { display: none; }

@@ -45,7 +45,7 @@
   }
   function fetchCatalog() {
     return Promise.all([
-      rest("courses?select=slug,title,category,short,promise,who,bullets,learn,extras,kit,grad,cover_path,price_cop,price_usd,list_price_cop,list_price_usd,sort_order,course_modules(id,position,title,course_lessons(id,position,title,exercise))&status=eq.publicado&order=sort_order.asc"),
+      rest("courses?select=slug,title,category,short,promise,who,bullets,learn,extras,kit,grad,cover_path,price_cop,price_usd,list_price_cop,list_price_usd,presale_percent,sort_order,course_modules(id,position,title,course_lessons(id,position,title,exercise))&status=eq.publicado&order=sort_order.asc"),
       rest("pricing_tiers?select=min_qty,percent_off&order=min_qty.asc"),
       rest("bundles?select=id,code,name,description,slugs,price_cop,price_usd,image_path,featured,sort_order&active=eq.true&order=sort_order.asc")
     ]).then(function (r) { return { courses: r[0], tiers: r[1], bundles: r[2], at: Date.now() }; });
@@ -75,6 +75,18 @@
   TC.money = function (n, cur) {
     if (cur === "usd") return "US$" + (n % 1 ? Number(n).toFixed(2).replace(".", ",") : n);
     return "COP $" + Math.round(n).toLocaleString("es-CO");
+  };
+  // Preventa: el curso se vende con descuento y su acceso se abre en el lanzamiento (courses.presale_percent > 0).
+  TC.presale = function (c) { return !!c && Number(c.presale_percent) > 0; };
+  TC.presaleLabel = function (c) { return "Preventa −" + String(Number(c.presale_percent)).replace(".", ",") + " %"; };
+  TC.titlesJoin = function (arr) { return arr.length > 1 ? arr.slice(0, -1).join(", ") + " y " + arr[arr.length - 1] : arr.join(""); };
+  // Aviso sobre las guías del catálogo: lo que se vende ya y lo que está en preventa.
+  TC.presaleBanner = function () {
+    var pre = TC.courses.filter(TC.presale), now = TC.courses.filter(function (c) { return !TC.presale(c); });
+    if (!pre.length) return "";
+    var pct = Math.max.apply(null, pre.map(function (c) { return Number(c.presale_percent); }));
+    return "<b>Preventa abierta · " + esc(String(pct).replace(".", ",")) + " % de descuento</b> en " + esc(TC.titlesJoin(pre.map(function (c) { return c.title; }))) +
+      ". Pagas hoy y tu acceso se activa en el lanzamiento." + (now.length ? " Disponibles ahora, con acceso inmediato: " + esc(TC.titlesJoin(now.map(function (c) { return c.title; }))) + "." : "");
   };
   TC.unit = function (c, cur) { return cur === "usd" ? Number(c.price_usd) : Number(c.price_cop); };
   // Precio normal (tachado): solo se muestra si es mayor que el precio de venta (promoción).
@@ -146,12 +158,13 @@
     var cover = TC.coverUrl(c);
     var inner = cover ? '<img src="' + esc(cover) + '" alt="Portada de la guía ' + esc(c.title) + '" loading="lazy" width="960" height="504">' : TC.icon(c.slug);
     var top = '<a class="guia-top ' + (cover ? "has-cover" : esc(c.grad)) + '" href="' + href + '" aria-label="Ver ' + esc(c.title) + '">' + inner +
-      '<span class="g-play">' + svg(PLAY) + '</span><span class="g-cat">' + svg(CAT_ICON[c.grad] || CAT_ICON["g-draw"]) + esc(c.category || "Guía") + "</span></a>";
+      '<span class="g-play">' + svg(PLAY) + '</span><span class="g-cat">' + svg(CAT_ICON[c.grad] || CAT_ICON["g-draw"]) + esc(c.category || "Guía") + "</span>" +
+      (TC.presale(c) ? '<span class="g-presale">' + esc(TC.presaleLabel(c)) + "</span>" : "") + "</a>";
     return '<article class="guia ' + esc(String(c.grad).replace("g-", "gc-")) + '">' + top +
       '<div class="guia-body"><h3><a href="' + href + '">' + esc(c.title) + '</a></h3><p class="g-short">' + esc(c.short) + "</p>" +
       '<p class="g-meta"><i>' + svg(PLAY) + "</i>" + c.n_mod + " módulos · " + c.n_les + " lecciones</p>" +
       '<div class="guia-foot">' + TC.priceBlock(c) +
-      '<button type="button" class="btn btn-sm btn-ghost" data-add="' + esc(c.slug) + '" data-label="Agregar"><span class="lbl">Agregar</span></button></div>' +
+      '<button type="button" class="btn btn-sm btn-ghost" data-add="' + esc(c.slug) + '" data-label="' + (TC.presale(c) ? "Reservar" : "Agregar") + '"><span class="lbl">' + (TC.presale(c) ? "Reservar" : "Agregar") + "</span></button></div>" +
       '<a class="g-cta" href="' + href + '"><span class="g-cta-l">' + svg(PLAY) + "Ver curso</span><span aria-hidden=\"true\">›</span></a></div></article>";
   }
   function packCard(b) {
@@ -195,15 +208,17 @@
       return '<a class="more-card" href="/guias/' + encodeURIComponent(o.slug) + '">' + topHtml(o, "more-top", "/guias/" + encodeURIComponent(o.slug), o.title).replace(/^<a /, "<span ").replace(/<\/a>$/, "</span>") +
         '<span class="more-body"><b>' + esc(o.title) + "</b>" + TC.priceEl(o.price_cop, o.price_usd) + "</span></a>";
     }).join("");
-    var buy = '<button type="button" class="btn btn-block" data-add="' + esc(c.slug) + '" data-label="Agregar al carrito"><span class="lbl">Agregar al carrito</span></button>';
+    var pre = TC.presale(c);
+    var buyLabel = pre ? "Reservar en preventa" : "Agregar al carrito";
+    var buy = '<button type="button" class="btn btn-block" data-add="' + esc(c.slug) + '" data-label="' + buyLabel + '"><span class="lbl">' + buyLabel + "</span></button>";
     var ul = function (arr) { return (arr || []).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join(""); };
     root.innerHTML =
       '<section class="chero"><div class="wrap chero-in"><div class="chero-copy">' +
       '<p class="crumbs"><a href="/">Inicio</a> › <a href="/#guias">Guías</a> › ' + esc(c.category || "Guía") + "</p>" +
-      '<span class="pill">Guía en PDF · ' + c.n_mod + " módulos · " + c.n_les + " lecciones</span>" +
+      (pre ? '<span class="pill pill-presale">' + esc(TC.presaleLabel(c)) + "</span> " : "") + '<span class="pill">Guía en PDF · ' + c.n_mod + " módulos · " + c.n_les + " lecciones</span>" +
       "<h1>" + esc(c.title) + '</h1><p class="lead">' + esc(c.promise) + "</p>" +
       (c.who ? '<p class="who"><b>¿Para quién es?</b> ' + esc(c.who) + "</p>" : "") +
-      '<ul class="ticks"><li>Paso a paso, sin experiencia previa</li><li>Ejercicio práctico al final de cada lección</li><li>Acceso inmediato tras el pago · Garantía de 7 días</li></ul></div>' +
+      '<ul class="ticks"><li>Paso a paso, sin experiencia previa</li><li>Ejercicio práctico al final de cada lección</li><li>' + (pre ? "Preventa: pagas hoy con " + String(Number(c.presale_percent)).replace(".", ",") + " % de descuento y el acceso se abre en el lanzamiento" : "Acceso inmediato tras el pago") + ' · Garantía de 7 días</li></ul></div>' +
       '<aside class="buybox"><div class="buybox-cover ' + (cover ? "has-cover" : esc(c.grad)) + '">' + (cover ? '<img src="' + esc(cover) + '" alt="Portada de la guía ' + esc(c.title) + '">' : TC.icon(c.slug)) + "</div>" +
       '<div class="currency small" role="group" aria-label="Moneda"><button type="button" data-cur="cop" aria-pressed="true">COP Pesos</button><button type="button" data-cur="usd" aria-pressed="false">US$ Dólares</button></div>' +
       '<div class="buybox-price">' + TC.priceBlock(c, "b", "price") + "<span>Acceso de por vida</span></div>" + buy +
@@ -215,14 +230,14 @@
       '<div class="side">' +
       (c.extras && c.extras.length ? '<div class="side-card"><h3>Qué incluye</h3><ul class="checks-sm">' + ul(c.extras) + "</ul></div>" : "") +
       (c.kit && c.kit.length ? '<div class="side-card"><h3>Para empezar necesitas</h3><ul class="checks-sm">' + ul(c.kit) + '</ul><p class="mini">La guía te dice qué comprar según tu presupuesto. No necesitas experiencia previa.</p></div>' : "") +
-      '<div class="side-card soft"><h3>Entrega</h3><p>Apenas se confirma el pago recibes acceso a la guía en PDF y a sus lecciones en tu zona de alumnos. Si hay videos, los ves ahí mismo.</p></div></div></div></section>' +
+      '<div class="side-card soft"><h3>' + (pre ? "Cómo funciona la preventa" : "Entrega") + "</h3><p>" + (pre ? "Al pagar quedas inscrita con el descuento de preventa. Cuando abramos el curso verás la guía en PDF y sus lecciones en tu zona de alumnos, con el mismo correo." : "Apenas se confirma el pago recibes acceso a la guía en PDF y a sus lecciones en tu zona de alumnos. Si hay videos, los ves ahí mismo.") + "</p></div></div></div></section>" +
       (document.getElementById("course-static") ? document.getElementById("course-static").innerHTML : "") +
       (others.length ? '<section class="section"><div class="wrap"><h2>También te puede interesar</h2><div class="more">' + more + "</div></div></section>" : "") +
       '<div class="buybar"><div class="buybar-in"><div class="buybar-price"><small>' + esc(c.title) + "</small>" + TC.priceEl(c.price_cop, c.price_usd, "b") +
-      '</div><button type="button" class="btn" data-add="' + esc(c.slug) + '" data-label="Agregar"><span class="lbl">Agregar</span></button></div></div>';
+      '</div><button type="button" class="btn" data-add="' + esc(c.slug) + '" data-label="' + (pre ? "Reservar" : "Agregar") + '"><span class="lbl">' + (pre ? "Reservar" : "Agregar") + '</span></button></div></div>';
 
     var title = c.title + ": guía en PDF paso a paso | Taller Creativo";
-    var desc = ((c.promise || c.short || "") + " " + c.n_mod + " módulos, " + c.n_les + " lecciones. Acceso inmediato y garantía de 7 días.").trim();
+    var desc = ((c.promise || c.short || "") + " " + c.n_mod + " módulos, " + c.n_les + " lecciones. " + (pre ? "Preventa con " + String(Number(c.presale_percent)).replace(".", ",") + " % de descuento y garantía de 7 días." : "Acceso inmediato y garantía de 7 días.")).trim();
     document.title = title;
     setMeta('meta[name="description"]', "content", desc);
     setMeta('meta[property="og:title"]', "content", title);
@@ -239,7 +254,7 @@
     var old = document.getElementById("ld-course");
     if (!old || !String(old.textContent).includes('"' + url + '"')) {
       if (old) old.remove();
-      var offer = { "@type": "Offer", url: url, priceCurrency: "COP", price: String(Math.round(c.price_cop)), availability: "https://schema.org/InStock", category: "Paid",
+      var offer = { "@type": "Offer", url: url, priceCurrency: "COP", price: String(Math.round(c.price_cop)), availability: pre ? "https://schema.org/PreOrder" : "https://schema.org/InStock", category: "Paid",
         hasMerchantReturnPolicy: { "@type": "MerchantReturnPolicy", applicableCountry: "CO", returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow", merchantReturnDays: 7, returnFees: "https://schema.org/FreeReturn", refundType: "https://schema.org/FullRefund" },
         shippingDetails: { "@type": "OfferShippingDetails", shippingRate: { "@type": "MonetaryAmount", value: 0, currency: "COP" }, shippingDestination: { "@type": "DefinedRegion", addressCountry: "CO" },
           deliveryTime: { "@type": "ShippingDeliveryTime", handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 0, unitCode: "DAY" }, transitTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 0, unitCode: "DAY" } } } };
@@ -268,6 +283,8 @@
       var sec = document.getElementById("paquetes");
       if (sec) sec.hidden = TC.bundles.length === 0;
     }
+    var banner = document.getElementById("presale-banner");
+    if (banner) { var bh = TC.presaleBanner(); banner.innerHTML = bh; banner.hidden = !bh; }
     var min = TC.minPrice("cop"), minUsd = TC.minPrice("usd");
     document.querySelectorAll("[data-min-price]").forEach(function (el) {
       el.setAttribute("data-cop", "Desde " + TC.money(min, "cop"));
