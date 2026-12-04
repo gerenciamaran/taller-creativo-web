@@ -52,6 +52,11 @@ Deno.serve(async (req) => {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reference: o.reference }),
       }).catch((e) => console.error("alegra-invoice", o.reference, String(e)));
       try { (globalThis as unknown as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } }).EdgeRuntime?.waitUntil?.(inv); } catch (_) { /* sin waitUntil */ }
+      // Compra para la API de conversiones de Meta (solo si el comprador aceptó las cookies y el envío está activo; si falla, pg_cron reintenta).
+      const capi = fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/meta-capi`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reference: o.reference }),
+      }).catch((e) => console.error("meta-capi", o.reference, String(e)));
+      try { (globalThis as unknown as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } }).EdgeRuntime?.waitUntil?.(capi); } catch (_) { /* sin waitUntil */ }
       return "APPROVED";
     }
     // Sin pago aprobado: si Wompi todavía procesa alguna, sigue pendiente; si todas fallaron, se refleja el último fallo.

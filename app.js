@@ -80,6 +80,16 @@
       params.p_name = nm; params.p_id_type = buyer.idt; params.p_id_number = dn;
       try { localStorage.setItem("tc_buyer", JSON.stringify({ name: nm, idt: buyer.idt, idn: dn })); } catch (e) {}
     }
+    // Solo si aceptó las cookies de Meta: se le avisa a la base para reportar su compra a Meta desde el servidor (API de conversiones).
+    var metaOk = false;
+    try { metaOk = localStorage.getItem("tc_consent") === "granted" && navigator.globalPrivacyControl !== true; } catch (e) {}
+    if (metaOk) {
+      var ck = function (n) { var m = document.cookie.match(new RegExp("(?:^|; )" + n + "=([^;]*)")); return m ? decodeURIComponent(m[1]) : null; };
+      params.p_meta_consent = true;
+      var fbpv = ck("_fbp"), fbcv = ck("_fbc");
+      if (fbpv) params.p_fbp = fbpv;
+      if (fbcv) params.p_fbc = fbcv;
+    }
     buyerEmail = em;
     try { localStorage.setItem("tc_email", em); } catch (e) {}
     checkout.busy = true; btn.disabled = true; btn.textContent = "Preparando el pago…"; note.className = "cart-note";
