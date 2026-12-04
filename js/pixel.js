@@ -6,7 +6,7 @@
   "use strict";
 
   // ID del píxel (solo números), del Administrador de eventos de Meta. Vacío = apagado.
-  var PIXEL_ID = "1691635565833385";
+  var PIXEL_ID = "1715860416848190";
 
   var queued = (window.tcTrack && window.tcTrack.q) || [];
   var noop = function () {};
