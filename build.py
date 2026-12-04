@@ -12,6 +12,10 @@ import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SITE = "https://tallercreativo.com.co"
+
+# Datos del responsable para la política de privacidad (/privacidad). Si falta alguno, la página lo marca y build.py avisa.
+PRIVACY = {"razon": "DAVINCI COMPANY SAS", "nit": "902.119.350-8", "direccion": "Carrera 14A n.º 103-61, casa 4, Rincón del Chico, Bogotá, Colombia", "correo": "datostallerescreativos@gmail.com",
+           "whatsapp": "+57 310 245 4446", "vigencia": "4 de diciembre de 2026"}
 WA = "573102454446"
 
 # ---------------------------------------------------------------- iconos ----
@@ -318,6 +322,7 @@ CART = """
       <p class="cart-hint"></p>
       <div class="cart-pay"></div>
       <p class="cart-note"></p>
+      <p class="cart-legal">Al pagar aceptas nuestra <a href="/privacidad">política de privacidad</a>.</p>
     </div>
   </div>
 </aside>
@@ -330,6 +335,7 @@ def footer():
   <div class="wrap foot-in">
     <img src="/img/logo-completo.png" alt="Academia Taller Creativo: Aprende, Crea, Emprende" width="120" height="120" loading="lazy">
     <span>© <span id="year">2026</span> Academia Taller Creativo · Todos los derechos reservados</span>
+    <a class="foot-link" href="/privacidad">Política de privacidad</a>
   </div>
 </footer>
 
@@ -798,6 +804,7 @@ def build_zona():
         <label for="email">Tu correo</label>
         <input id="email" type="email" autocomplete="email" inputmode="email" placeholder="tucorreo@ejemplo.com" required>
         <button class="btn btn-block" type="submit">Enviarme el código</button>
+        <p class="legal-note">Al continuar aceptas el tratamiento de tus datos según nuestra <a href="/privacidad">política de privacidad</a>, incluido recibir novedades por correo (puedes pedir no recibirlas).</p>
       </form>
       <form id="form-code" hidden novalidate>
         <p class="sent">Te enviamos un código a <b id="sent-to"></b>. Si no llega en un minuto, revisa la carpeta de spam.</p>
@@ -911,12 +918,33 @@ def published_slugs():
         return [c["slug"] for c in COURSES]
 
 
+def build_privacidad():
+    """/privacidad: política de tratamiento de datos personales (Ley 1581 de 2012). El texto está en src/privacidad.html."""
+    h = head("Política de privacidad · Academia Taller Creativo",
+             "Cómo trata Academia Taller Creativo tus datos personales: qué recogemos, para qué, con quién los compartimos y cómo ejercer tus derechos.", "/privacidad")
+    body = read("privacidad.html")
+    falta = []
+    for key, tok, label in (("razon", "%%RAZON%%", "razón social"), ("nit", "%%NIT%%", "NIT"), ("direccion", "%%DIRECCION%%", "domicilio"),
+                            ("correo", "%%CORREO%%", "correo"), ("whatsapp", "%%WHATSAPP%%", "WhatsApp"), ("vigencia", "%%VIGENCIA%%", "vigencia")):
+        v = PRIVACY.get(key, "").strip()
+        if not v:
+            falta.append(label)
+            v = f'<mark class="todo">[{label}: por completar]</mark>'
+        else:
+            v = e(v)
+        body = body.replace(tok, v)
+    if falta:
+        print("AVISO: /privacidad tiene datos por completar:", ", ".join(falta), "(PRIVACY en build.py)")
+    write("privacidad.html", f"{h}{header(False)}\n{body}\n{CART}{footer()}")
+
+
 def build_seo():
     cat = fetch_catalog()
     if cat["ok"]:
         items = [("/", max(c["updated_at"][:10] for c in cat["courses"]))] + [(f"/guias/{c['slug']}", c["updated_at"][:10]) for c in cat["courses"]]
     else:
         items = [("/", None)] + [(f"/guias/{x}", None) for x in published_slugs()]
+    items.append(("/privacidad", None))
     sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     for u, d in items:
         sm += f"  <url><loc>{SITE}{u}</loc>" + (f"<lastmod>{d}</lastmod>" if d else "") + "</url>\n"
@@ -934,6 +962,7 @@ if __name__ == "__main__":
     build_guia_template()
     build_course_pages()
     build_gracias()
+    build_privacidad()
     build_zona()
     build_seo()
     # Marca de la última construcción (no va a git): la lee el panel /admin y sirve para comprobar que Vercel la hizo.

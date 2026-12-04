@@ -59,7 +59,7 @@
     if (document.getElementById("tc-consent")) return;
     var d = document.createElement("div");
     d.id = "tc-consent"; d.className = "tc-consent"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Cookies");
-    d.innerHTML = "<p>Usamos cookies de Meta (Facebook e Instagram) para medir si nuestros anuncios funcionan y mostrártelos a quien le interesen. Tú decides: puedes aceptarlas o rechazarlas, y cambiar de opinión cuando quieras desde el pie de página.</p>" +
+    d.innerHTML = "<p>Usamos cookies de Meta (Facebook e Instagram) para medir si nuestros anuncios funcionan y mostrártelos a quien le interesen. Tú decides: puedes aceptarlas o rechazarlas, y cambiar de opinión cuando quieras desde el pie de página. <a href=\"/privacidad\">Política de privacidad</a>.</p>" +
       '<div class="tc-consent-b"><button type="button" class="btn btn-sm" data-c="granted">Aceptar</button><button type="button" class="btn btn-sm btn-ghost" data-c="denied">Rechazar</button></div>';
     d.addEventListener("click", function (e) {
       var b = e.target.closest("button[data-c]"); if (!b) return;

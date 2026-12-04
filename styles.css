@@ -748,3 +748,22 @@ textarea.fin { resize: vertical; }
 .tc-consent-b { display: flex; gap: 10px; flex-wrap: wrap; }
 .tc-cookie-link { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
 @media (max-width: 560px) { .tc-consent { left: 10px; right: 10px; bottom: 10px; max-width: none; } }
+
+/* Política de privacidad y avisos legales */
+.legal { padding: 40px 0 64px; }
+.legal-in { max-width: 860px; }
+.legal h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); margin-bottom: .2em; }
+.legal h2 { font-size: 1.2rem; margin: 1.8em 0 .5em; text-align: left; }
+.legal-meta { color: var(--ink-soft); margin: 0 0 1.2em; }
+.legal ul { padding-left: 1.2em; }
+.legal li { margin: .35em 0; }
+.legal-list { list-style: none; padding-left: 0 !important; }
+.legal-table-wrap { overflow-x: auto; margin: .8em 0; }
+.legal-table { border-collapse: collapse; width: 100%; font-size: .9rem; min-width: 640px; }
+.legal-table th, .legal-table td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+.legal-table th { background: var(--cream); }
+.legal mark.todo { background: #FFE08A; padding: 1px 6px; border-radius: 6px; }
+.legal a, .legal-note a, .cart-legal a, .tc-consent a { color: var(--navy); text-decoration: underline; }
+.legal-note { font-size: .8rem; color: var(--ink-soft); margin: 12px 0 0; line-height: 1.4; }
+.cart-legal { font-size: .75rem; color: var(--ink-soft); margin: 6px 0 0; text-align: center; }
+.foot-link { color: inherit; text-decoration: underline; }
