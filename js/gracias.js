@@ -45,6 +45,14 @@
         lead.textContent = "Tu acceso ya está activo para " + (r.email || "tu correo") + ". Entra con ese mismo correo: te enviamos un código de 6 dígitos y ves tus guías en «Mis cursos».";
       }
       list(r.titles);
+      // Compra para Meta: una sola vez por pedido (id del evento = referencia, sirve para evitar duplicados).
+      try {
+        var lo = JSON.parse(localStorage.getItem("tc_last_order") || "null");
+        if (lo && lo.ref === ref && !localStorage.getItem("tc_px_" + ref) && window.tcTrack) {
+          window.tcTrack("Purchase", { value: lo.value, currency: lo.currency, content_ids: lo.ids, content_type: "product", num_items: (lo.ids || []).length }, ref);
+          localStorage.setItem("tc_px_" + ref, "1");
+        }
+      } catch (e) {}
       try { localStorage.removeItem("tc_cart"); } catch (e) {}
       document.querySelectorAll("[data-cart-count]").forEach(function (el) { el.hidden = true; });
       var em = ""; try { em = localStorage.getItem("tc_email") || ""; } catch (e) {}

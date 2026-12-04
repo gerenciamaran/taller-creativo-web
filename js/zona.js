@@ -184,6 +184,7 @@
       setMsg("");
       sb.auth.verifyOtp({ email: email, token: token, type: "email" }).then(function (r) {
         if (r.error) { btn.disabled = false; return setMsg(friendly(r.error), "err"); }
+        if (qs.get("registro")) { try { sessionStorage.setItem("tc_px_pending", "CompleteRegistration"); } catch (e) {} }
         location.replace(next);
       });
     });

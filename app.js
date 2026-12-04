@@ -1,5 +1,12 @@
 /* Academia Taller Creativo — tienda: moneda, carrito y pagos.
    Todo lo que se configura está en el bloque CONFIG. */
+// Píxel de Meta (js/pixel.js): se carga en todas las páginas; no hace nada mientras no tenga ID ni consentimiento.
+(function () {
+  if (window.tcTrack) return;
+  var q = []; window.tcTrack = function () { q.push(arguments); }; window.tcTrack.q = q;
+  var s = document.createElement("script"); s.src = "/js/pixel.js"; s.async = true; document.head.appendChild(s);
+})();
+
 (function () {
   "use strict";
 
@@ -76,9 +83,11 @@
     buyerEmail = em;
     try { localStorage.setItem("tc_email", em); } catch (e) {}
     checkout.busy = true; btn.disabled = true; btn.textContent = "Preparando el pago…"; note.className = "cart-note";
+    tcTrack("InitiateCheckout", { content_ids: keys, content_type: "product", num_items: keys.length, value: TC.price(keys, "cop").total, currency: "COP" });
     TC.rpc("create_order", params).then(function (r) {
       if (!r.ok || !r.data || !r.data.reference) throw new Error((r.data && r.data.message) || "No pudimos preparar el pago.");
       var d = r.data;
+      try { localStorage.setItem("tc_last_order", JSON.stringify({ ref: d.reference, value: Number(d.amount_in_cents) / 100, currency: d.currency, ids: keys })); } catch (e) {}
       location.href = "https://checkout.wompi.co/p/?public-key=" + encodeURIComponent(d.public_key) + "&currency=" + encodeURIComponent(d.currency) +
         "&amount-in-cents=" + encodeURIComponent(d.amount_in_cents) + "&reference=" + encodeURIComponent(d.reference) +
         "&signature:integrity=" + encodeURIComponent(d.signature) + "&redirect-url=" + encodeURIComponent(SITE_ORIGIN + "/gracias?ref=" + d.reference) +
@@ -130,7 +139,9 @@
   }
 
   function add(keys, open) {
+    var before = cart.length;
     keys.forEach(function (k) { if (exists(k) && cart.indexOf(k) < 0) cart.push(k); });
+    if (cart.length > before) tcTrack("AddToCart", { content_ids: keys.filter(exists), content_type: "product", value: TC.price(cart, "cop").total, currency: "COP" });
     saveCart(); render();
     if (open !== false) openCart();
   }

@@ -741,3 +741,10 @@ textarea.fin { resize: vertical; }
 .pill-presale { background: var(--pink); color: #fff; margin-right: 6px; }
 .presale-banner { margin: 0 auto 22px; max-width: 880px; padding: 14px 20px; border-radius: 16px; background: #FFF6DC; border: 2px solid var(--yellow); color: var(--navy); font-size: .98rem; line-height: 1.5; text-align: center; }
 .presale-banner[hidden] { display: none; }
+
+/* Aviso de cookies (píxel de Meta) */
+.tc-consent { position: fixed; left: 18px; bottom: 18px; z-index: 60; max-width: 420px; background: #fff; color: var(--ink); border: 2px solid var(--navy); border-radius: 16px; padding: 16px 18px; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); font-size: .92rem; line-height: 1.45; }
+.tc-consent p { margin: 0 0 12px; }
+.tc-consent-b { display: flex; gap: 10px; flex-wrap: wrap; }
+.tc-cookie-link { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+@media (max-width: 560px) { .tc-consent { left: 10px; right: 10px; bottom: 10px; max-width: none; } }
