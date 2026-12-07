@@ -68,7 +68,7 @@
 
   function startCheckout(keys, input, note, btn) {
     var em = (input.value || "").trim().toLowerCase();
-    if (!validEmail(em)) { note.textContent = "Escribe un correo válido: ahí recibirás el acceso a tus guías."; note.className = "cart-note err"; input.focus(); return; }
+    if (!validEmail(em)) { note.textContent = "Escribe un correo válido: ahí recibirás el acceso a tus cursos."; note.className = "cart-note err"; input.focus(); return; }
     var params = { p_email: em, p_slugs: keys };
     if (checkout.invoice) {
       var nm = (buyer.name || "").replace(/\s+/g, " ").trim(), dn = (buyer.idn || "").replace(/[\s.\-]/g, "");
@@ -185,6 +185,7 @@
     });
 
     if (quizEl && quiz.done) renderQuiz();
+    renderOffer();
 
     if (!drawer) return;
     var list = drawer.querySelector(".cart-items");
@@ -203,6 +204,7 @@
       li.querySelector(".ci-x").addEventListener("click", function () { remove(k); });
       list.appendChild(li);
     });
+    var upsold = cartUpsell(keys);
     if (n === 0) return;
 
     var pr = priceOf(keys, currency);
@@ -217,7 +219,7 @@
     var hint = hintFor(n, keys);
     var pre = keys.filter(function (k) { return TC.presale && TC.presale(TC.course(k)); }).map(titleOf);
     if (pre.length) hint = (hint ? hint + " " : "") + "Preventa (" + pre.join(", ") + "): se paga hoy y el acceso se abre en el lanzamiento.";
-    drawer.querySelector(".cart-hint").textContent = hint;
+    drawer.querySelector(".cart-hint").textContent = upsold ? "" : hint;
 
     // Botones de pago
     var sku = pr.sku;
@@ -263,7 +265,7 @@
         box.appendChild(l2); box.appendChild(nin); box.appendChild(row);
       }
       box.appendChild(pay);
-      payNote = "Pago seguro con Wompi. Recibes tu guía apenas se confirma el pago, en el correo que escribas." + (checkout.invoice ? " Tu factura electrónica se genera a tu nombre con estos datos." : "");
+      payNote = "Pago seguro con Wompi. Recibes tu acceso apenas se confirma el pago, en el correo que escribas." + (checkout.invoice ? " Tu factura electrónica se genera a tu nombre con estos datos." : "");
     }
     PROVIDERS.forEach(function (pv) {
       var url = sku && CONFIG.links[pv.id] && CONFIG.links[pv.id][sku];
@@ -284,11 +286,97 @@
     var noteEl = drawer.querySelector(".cart-note");
     noteEl.className = "cart-note";
     noteEl.textContent = payNote || (any
-      ? "Pago seguro. Recibes tu guía apenas se confirma el pago."
-      : (currency === "usd" ? "Los pagos en dólares se coordinan por WhatsApp. Recibes tu guía apenas se confirma el pago."
-        : "Te enviamos el enlace de pago por WhatsApp. Recibes tu guía apenas se confirma el pago."));
+      ? "Pago seguro. Recibes tu acceso apenas se confirma el pago."
+      : (currency === "usd" ? "Los pagos en dólares se coordinan por WhatsApp. Recibes tu acceso apenas se confirma el pago."
+        : "Te enviamos el enlace de pago por WhatsApp. Recibes tu acceso apenas se confirma el pago."));
   }
 
+
+  // ---------- protocolo de venta: «Llévate los dos cursos» -------------------
+  // Quien llega desde un anuncio de Facebook / Instagram (fbclid, utm_source o referencia) ve una franja arriba con la mejor opción:
+  // los dos cursos en un paquete, con botón inmediato. En la página de cada curso y en el carrito, el paquete de dos va primero;
+  // comprar solo uno sigue siendo posible. Los precios salen del catálogo en vivo (paquetes de 2 cursos de la tabla bundles).
+  var OFFER_SLOGAN = "Aprende, crea, vende y emprende";
+  var cameFromAd = false;
+  try {
+    var qsrc = new URLSearchParams(location.search), usrc = (qsrc.get("utm_source") || "").toLowerCase(), rh = "";
+    try { rh = document.referrer ? new URL(document.referrer).hostname.toLowerCase() : ""; } catch (e) {}
+    if (qsrc.has("fbclid") || /^(fb|facebook|ig|instagram|meta)$/.test(usrc) || /(^|\.)(facebook\.com|instagram\.com|fb\.com|fb\.me)$/.test(rh)) sessionStorage.setItem("tc_src", "ad");
+    cameFromAd = sessionStorage.getItem("tc_src") === "ad";
+  } catch (e) {}
+  function offerDismissed() { try { return sessionStorage.getItem("tc_offer_x") === "1"; } catch (e) { return false; } }
+
+  // Paquete de 2 cursos que incluye el curso dado (o el principal: Jabones + Velas, que es lo que se anuncia).
+  function pairBundle(slug) {
+    var all = (TC.bundles || []).filter(function (b) { return b.slugs && b.slugs.length === 2 && b.slugs.every(exists); });
+    if (slug) return all.filter(function (b) { return b.slugs.indexOf(slug) >= 0; })[0] || null;
+    return all.filter(function (b) { return b.code === "jabones-velas"; })[0] || all[0] || null;
+  }
+  function offerInfo(b) {
+    var sum = b.slugs.reduce(function (t, k) { return t + TC.unit(TC.course(k), currency); }, 0);
+    var price = currency === "usd" ? Number(b.price_usd) : Number(b.price_cop);
+    return { b: b, sum: sum, price: price, save: Math.max(0, sum - price), keys: b.slugs.join(",") };
+  }
+  // Qué se lleva quien compra los dos. Lo de vender y crear marca solo se promete en Jabones + Velas (son los cursos que tienen esos módulos).
+  function offerIncludes(b) {
+    var lessons = b.slugs.reduce(function (t, k) { var c = TC.course(k); return t + (c && c.n_les ? c.n_les : 0); }, 0);
+    var sells = b.slugs.every(function (k) { return k === "jabones" || k === "velas"; });
+    var out = ["Los 2 cursos en video" + (lessons ? " (" + lessons + " lecciones)" : ""), "Guías en PDF de apoyo, plantillas y hoja de costos"];
+    if (sells) out.push("Videos para vender y crear tu marca: costos y precio, nombre e identidad, catálogo, Instagram y WhatsApp, primeras ventas");
+    return out;
+  }
+  function bothInCart(b) { return b.slugs.every(function (k) { return cart.indexOf(k) >= 0; }); }
+
+  function renderOffer() {
+    if (!drawer || !TC.loaded) return;
+    // 1) Franja superior (solo quien llega de un anuncio).
+    var bar = document.getElementById("offer-bar");
+    var main = pairBundle(null), mi = main && offerInfo(main);
+    if (cameFromAd && !offerDismissed() && main && mi.save > 0) {
+      if (!bar) { bar = document.createElement("div"); bar.id = "offer-bar"; bar.className = "offer-bar"; bar.setAttribute("role", "region"); bar.setAttribute("aria-label", "Oferta de los dos cursos"); document.body.insertBefore(bar, document.body.firstChild); }
+      bar.innerHTML = '<div class="offer-in"><span class="offer-tag">MEJOR OPCIÓN</span>' +
+        '<p class="offer-text"><b>Llévate los dos cursos virtuales: ' + esc(main.name) + '</b><span> · ' + OFFER_SLOGAN + '. Ahorras ' + money(mi.save) + '.</span><span class="offer-inc">Incluye: 2 cursos en video + guías en PDF' + (main.slugs.every(function (k) { return k === "jabones" || k === "velas"; }) ? ' + videos para vender y crear tu marca' : '') + '</span></p>' +
+        '<span class="offer-price"><s>' + money(mi.sum) + '</s> <b>' + money(mi.price) + '</b></span>' +
+        (bothInCart(main) ? '<button type="button" class="btn btn-sm offer-go" data-open-cart>Ir a pagar</button>'
+                          : '<button type="button" class="btn btn-sm offer-go" data-add-pack="' + esc(mi.keys) + '">Llevar los dos ahora</button>') +
+        '<button type="button" class="offer-x" data-offer-x aria-label="Cerrar">×</button></div>';
+    } else if (bar) { bar.remove(); }
+
+    // 2) Página de un curso: la tarjeta «mejor opción» va sobre el botón de comprar solo ese curso.
+    var box = document.querySelector(".buybox");
+    var single = box && box.querySelector("[data-add]");
+    if (box && single) {
+      var slug = single.getAttribute("data-add"), b = pairBundle(slug), card = box.querySelector(".offer-card");
+      if (!b) { if (card) card.remove(); return; }
+      var i = offerInfo(b), other = b.slugs.filter(function (k) { return k !== slug; })[0];
+      if (!card) { card = document.createElement("div"); card.className = "offer-card"; box.insertBefore(card, box.querySelector(".buybox-price")); }
+      card.innerHTML = '<span class="offer-tag">MEJOR OPCIÓN</span>' +
+        '<h3>Llévate los dos cursos virtuales</h3>' +
+        '<p class="offer-sub">' + esc(titleOf(b.slugs[0])) + ' + ' + esc(titleOf(b.slugs[1])) + '. ' + OFFER_SLOGAN + '.</p>' +
+        '<ul class="offer-list">' + offerIncludes(b).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' +
+        '<p class="offer-prices"><b>' + money(i.price) + '</b>' + (i.sum > i.price ? ' <s>' + money(i.sum) + '</s>' : '') + '</p>' +
+        (i.save > 0 ? '<p class="offer-save">Ahorras ' + money(i.save) + ' · el segundo curso te sale en ' + money(i.price - TC.unit(TC.course(slug), currency)) + '</p>' : '') +
+        (bothInCart(b) ? '<button type="button" class="btn btn-block" data-open-cart>Ya llevas los dos · Ir a pagar</button>'
+                       : '<button type="button" class="btn btn-block" data-add-pack="' + esc(i.keys) + '">Llevar los dos ahora · ' + money(i.price) + '</button>');
+      if (!single.classList.contains("btn-ghost")) { single.classList.add("btn-ghost"); single.setAttribute("data-label", "Solo este curso"); }
+    }
+  }
+
+  // En el carrito: con un solo curso se ofrece el paquete de dos, con su botón inmediato.
+  function cartUpsell(keys) {
+    var up = drawer.querySelector(".cart-upsell"); if (up) up.remove();
+    if (keys.length !== 1 || !TC.loaded) return false;
+    var b = pairBundle(keys[0]); if (!b) return false;
+    var i = offerInfo(b), other = b.slugs.filter(function (k) { return k !== keys[0]; })[0], extra = i.price - TC.unit(TC.course(keys[0]), currency);
+    if (extra <= 0) return false;
+    up = document.createElement("div"); up.className = "cart-upsell";
+    up.innerHTML = '<span class="offer-tag">MEJOR OPCIÓN</span><p><b>Agrega ' + esc(titleOf(other)) + ' y llévate los dos cursos por ' + money(i.price) + '</b></p>' +
+      '<p class="offer-sub">Solo ' + money(extra) + ' más' + (i.save > 0 ? ' · ahorras ' + money(i.save) : '') + '. ' + OFFER_SLOGAN + '.</p>' +
+      '<ul class="offer-list">' + offerIncludes(b).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' +
+      '<button type="button" class="btn btn-block btn-sm" data-add-pack="' + esc(i.keys) + '">Sí, llevar los dos</button>';
+    drawer.querySelector(".cart-summary").insertBefore(up, drawer.querySelector(".cart-pay"));
+    return true;
+  }
 
   // ---------- buscador «tu taller a la medida» ------------------------------
   // 3 preguntas → recomienda una guía o un paquete. Los textos de cada guía son los reales de la página.
@@ -417,6 +505,7 @@
     }
     var pack = t.closest("[data-add-pack]");
     if (pack) { e.preventDefault(); add(pack.getAttribute("data-add-pack").split(",")); return; }
+    if (t.closest("[data-offer-x]")) { e.preventDefault(); try { sessionStorage.setItem("tc_offer_x", "1"); } catch (err) {} renderOffer(); return; }
     if (t.closest("[data-open-cart]")) { e.preventDefault(); openCart(); return; }
     if (t.closest(".cart-close") || t === overlay) { closeCart(); return; }
     var cur = t.closest(".currency button");

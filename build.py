@@ -243,7 +243,7 @@ def head(title, desc, path, extra="", image=None, keywords=""):
     dims = '  <meta property="og:image:width" content="1200">\n  <meta property="og:image:height" content="630">\n' if not image else ""
     kw = f'  <meta name="keywords" content="{e(keywords)}">\n' if keywords else ""
     robots = "" if "noindex" in extra else '  <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">\n'
-    alt = "Academia Taller Creativo: guías de dibujo, pintura, jabones y velas artesanales" if not image else title
+    alt = "Academia Taller Creativo: cursos virtuales de dibujo, pintura, jabones y velas artesanales" if not image else title
     return f"""<!doctype html>
 <html lang="es">
 <head>
@@ -288,7 +288,7 @@ def header(home):
     </a>
     <nav class="nav" aria-label="Principal">
       <a href="{base}#medida">Tu taller</a>
-      <a href="{base}#guias">Guías</a>
+      <a href="{base}#guias">Cursos</a>
       <a href="{base}#paquetes">Paquetes</a>
       <a href="{base}#preguntas">Preguntas</a>
     </nav>
@@ -314,7 +314,7 @@ CART = """
       <button type="button" data-cur="cop" aria-pressed="true">COP Pesos</button>
       <button type="button" data-cur="usd" aria-pressed="false">US$ Dólares</button>
     </div>
-    <p class="cart-empty">Tu carrito está vacío. Agrega una o más guías y el mejor precio se aplica solo.</p>
+    <p class="cart-empty">Tu carrito está vacío. Agrega uno o más cursos y el mejor precio se aplica solo.</p>
     <ul class="cart-items"></ul>
     <div class="cart-summary" hidden>
       <div class="cart-line"><span>Total</span><b class="cart-total"></b></div>
@@ -486,10 +486,10 @@ def card_html(c):
     """Ficha del catálogo (misma estructura que courseCard() en js/catalog.js)."""
     href = f"/guias/{c['slug']}"
     cover = cover_url(c)
-    inner = (f'<img src="{e(cover)}" alt="Portada de la guía {e(c["title"])}" loading="lazy" width="960" height="504">' if cover else course_icon(c["slug"]))
+    inner = (f'<img src="{e(cover)}" alt="Portada del curso {e(c["title"])}" loading="lazy" width="960" height="504">' if cover else course_icon(c["slug"]))
     cat_icon = svg_icon(CAT_PATHS.get(c["grad"], CAT_PATHS["g-draw"]))
     top = (f'<a class="guia-top {"has-cover" if cover else e(c["grad"])}" href="{href}" aria-label="Ver {e(c["title"])}">{inner}'
-           f'<span class="g-play">{svg_icon(PLAY_PATH)}</span><span class="g-cat">{cat_icon}{e(c.get("category") or "Guía")}</span>'
+           f'<span class="g-play">{svg_icon(PLAY_PATH)}</span><span class="g-cat">{cat_icon}{e(c.get("category") or "Curso")}</span>'
            + (f'<span class="g-presale">{e(presale_label(c))}</span>' if is_presale(c) else "") + '</a>')
     return (f'<article class="guia {e(str(c["grad"]).replace("g-", "gc-"))}">{top}'
             f'<div class="guia-body"><h3><a href="{href}">{e(c["title"])}</a></h3><p class="g-short">{e(c["short"] or "")}</p>'
@@ -522,7 +522,7 @@ def pack_html(b, by_slug):
 
 
 def course_title(c):
-    return f'{c["title"]}: guía en PDF paso a paso | Taller Creativo'
+    return f'{c["title"]}: curso virtual en video, paso a paso | Taller Creativo'
 
 
 def course_desc(c):
@@ -531,7 +531,7 @@ def course_desc(c):
 
 def course_keywords(c):
     cat = (c.get("category") or c["title"]).lower()
-    return f'{c["title"]}, guía de {cat} en PDF, curso de {cat} desde cero, aprender {cat} paso a paso, {cat} para principiantes, Taller Creativo'
+    return f'{c["title"]}, curso virtual en video de {cat}, curso de {cat} desde cero, aprender {cat} paso a paso, {cat} para principiantes, Taller Creativo'
 
 
 def course_body(c, others):
@@ -546,31 +546,31 @@ def course_body(c, others):
     more = ""
     for o in others:
         oc = cover_url(o)
-        top = f'<span class="more-top {"has-cover" if oc else e(o["grad"])}">' + (f'<img src="{e(oc)}" alt="Portada de la guía {e(o["title"])}">' if oc else course_icon(o["slug"])) + "</span>"
+        top = f'<span class="more-top {"has-cover" if oc else e(o["grad"])}">' + (f'<img src="{e(oc)}" alt="Portada del curso {e(o["title"])}">' if oc else course_icon(o["slug"])) + "</span>"
         more += f'<a class="more-card" href="/guias/{e(o["slug"])}">{top}<span class="more-body"><b>{e(o["title"])}</b>{price_el(o["price_cop"], o["price_usd"])}</span></a>'
     pre = is_presale(c)
     buy_label = "Reservar en preventa" if pre else "Agregar al carrito"
     buy = f'<button type="button" class="btn btn-block" data-add="{e(c["slug"])}" data-label="{buy_label}"><span class="lbl">{buy_label}</span></button>'
-    cover_html = f'<img src="{e(cover)}" alt="Portada de la guía {e(c["title"])}">' if cover else course_icon(c["slug"])
+    cover_html = f'<img src="{e(cover)}" alt="Portada del curso {e(c["title"])}">' if cover else course_icon(c["slug"])
     out = ('<section class="chero"><div class="wrap chero-in"><div class="chero-copy">'
-           f'<p class="crumbs"><a href="/">Inicio</a> › <a href="/#guias">Guías</a> › {e(c.get("category") or "Guía")}</p>'
+           f'<p class="crumbs"><a href="/">Inicio</a> › <a href="/#guias">Cursos</a> › {e(c.get("category") or "Curso")}</p>'
            + (f'<span class="pill pill-presale">{e(presale_label(c))}</span> ' if pre else "")
-           + f'<span class="pill">Guía en PDF · {c["n_mod"]} módulos · {c["n_les"]} lecciones</span>'
+           + f'<span class="pill">Curso virtual en video · {c["n_mod"]} módulos · {c["n_les"]} lecciones</span>'
            f'<h1>{e(c["title"])}</h1><p class="lead">{e(c.get("promise") or "")}</p>'
            + (f'<p class="who"><b>¿Para quién es?</b> {e(c["who"])}</p>' if c.get("who") else "")
            + '<ul class="ticks"><li>Paso a paso, sin experiencia previa</li><li>Ejercicio práctico al final de cada lección</li><li>' + (f"Preventa: pagas hoy con {pct_text(c)} % de descuento y el acceso se abre en el lanzamiento" if pre else "Acceso inmediato tras el pago") + ' · Garantía de 7 días</li></ul></div>'
            f'<aside class="buybox"><div class="buybox-cover {"has-cover" if cover else e(c["grad"])}">{cover_html}</div>'
            '<div class="currency small" role="group" aria-label="Moneda"><button type="button" data-cur="cop" aria-pressed="true">COP Pesos</button><button type="button" data-cur="usd" aria-pressed="false">US$ Dólares</button></div>'
            f'<div class="buybox-price">{price_block(c, "b", "price")}<span>Acceso de por vida</span></div>{buy}'
-           '<p class="buybox-deal">Con 2 o más guías pagas menos por cada una. <a href="/#paquetes">Ver paquetes</a></p>'
-           '<ul class="buybox-list"><li>Guía completa en PDF</li><li>Plantillas y ejercicios extra</li><li>Certificado digital</li><li>Garantía de 7 días</li></ul></aside></div></section>'
+           '<p class="buybox-deal">Con 2 o más cursos pagas menos por cada uno. <a href="/#paquetes">Ver paquetes</a></p>'
+           '<ul class="buybox-list"><li>Curso completo en video</li><li>Guía en PDF de apoyo</li><li>Plantillas y ejercicios extra</li><li>Certificado digital</li><li>Garantía de 7 días</li></ul></aside></div></section>'
            '<section class="section"><div class="wrap two-col"><div>'
            + (f'<h2 class="left">Lo que aprenderás</h2><ul class="learn">{ul(c.get("learn"))}</ul>' if c.get("learn") else "")
-           + f'<h2 class="left">Contenido de la guía</h2><p class="sub left">{c["n_mod"]} módulos · {c["n_les"]} lecciones, cada una con su ejercicio.</p><div class="mods">{mods}</div></div><div class="side">'
+           + f'<h2 class="left">Contenido del curso</h2><p class="sub left">{c["n_mod"]} módulos · {c["n_les"]} lecciones, cada una con su ejercicio.</p><div class="mods">{mods}</div></div><div class="side">'
            + (f'<div class="side-card"><h3>Qué incluye</h3><ul class="checks-sm">{ul(c.get("extras"))}</ul></div>' if c.get("extras") else "")
-           + (f'<div class="side-card"><h3>Para empezar necesitas</h3><ul class="checks-sm">{ul(c.get("kit"))}</ul><p class="mini">La guía te dice qué comprar según tu presupuesto. No necesitas experiencia previa.</p></div>' if c.get("kit") else "")
-           + ('<div class="side-card soft"><h3>Cómo funciona la preventa</h3><p>Al pagar quedas inscrita con el descuento de preventa. Cuando abramos el curso verás la guía en PDF y sus lecciones en tu zona de alumnos, con el mismo correo.</p></div></div></div></section>' if pre else
-              '<div class="side-card soft"><h3>Entrega</h3><p>Apenas se confirma el pago recibes acceso a la guía en PDF y a sus lecciones en tu zona de alumnos. Si hay videos, los ves ahí mismo.</p></div></div></div></section>')
+           + (f'<div class="side-card"><h3>Para empezar necesitas</h3><ul class="checks-sm">{ul(c.get("kit"))}</ul><p class="mini">El curso te dice qué comprar según tu presupuesto. No necesitas experiencia previa.</p></div>' if c.get("kit") else "")
+           + ('<div class="side-card soft"><h3>Cómo funciona la preventa</h3><p>Al pagar quedas inscrita con el descuento de preventa. Cuando abramos el curso verás sus lecciones en video y la guía en PDF en tu zona de alumnos, con el mismo correo.</p></div></div></div></section>' if pre else
+              '<div class="side-card soft"><h3>Entrega</h3><p>Apenas se confirma el pago entras con tu correo a tu zona de alumnos y ves el curso en video, lección por lección, con su guía en PDF de apoyo.</p></div></div></div></section>')
            + read("garantia.html") + read("faq.html")
            + (f'<section class="section"><div class="wrap"><h2>También te puede interesar</h2><div class="more">{more}</div></div></section>' if others else "")
            + f'<div class="buybar"><div class="buybar-in"><div class="buybar-price"><small>{e(c["title"])}</small>{price_el(c["price_cop"], c["price_usd"], "b")}</div>'
@@ -593,7 +593,7 @@ def faq_pairs():
 
 ORG = {"@type": "Organization", "@id": SITE + "/#org", "name": "Academia Taller Creativo", "url": SITE, "logo": SITE + "/img/logo-marca.png",
        "image": SITE + "/img/og-taller-creativo.jpg", "slogan": "Aprende, Crea, Emprende",
-       "description": "Academia digital de guías en PDF para aprender dibujo, pintura, jabones y velas artesanales paso a paso y desde cero.",
+       "description": "Academia digital de cursos virtuales en video para aprender dibujo, pintura, jabones y velas artesanales paso a paso y desde cero.",
        "contactPoint": {"@type": "ContactPoint", "contactType": "customer service", "telephone": "+" + WA, "availableLanguage": "Spanish",
                         "areaServed": ["CO", "LATAM"]}}
 
@@ -618,11 +618,11 @@ def course_ld(c, others_unused=None):
         {"@type": "Course", "@id": url + "#course", "name": c["title"], "description": c.get("promise") or c.get("short") or "", "url": url, "image": img,
          "inLanguage": "es", "educationalLevel": "Principiante", "courseMode": "online", "isAccessibleForFree": False,
          "provider": {"@id": SITE + "/#org"}, "teaches": c.get("learn") or [], "numberOfCredits": None, "offers": offer},
-        {"@type": "Product", "@id": url + "#product", "name": f'{c["title"]} (guía en PDF)', "description": c.get("promise") or c.get("short") or "", "image": img,
-         "brand": {"@type": "Brand", "name": "Academia Taller Creativo"}, "category": c.get("category") or "Guías en PDF", "offers": offer},
+        {"@type": "Product", "@id": url + "#product", "name": f'{c["title"]} (curso virtual en video)', "description": c.get("promise") or c.get("short") or "", "image": img,
+         "brand": {"@type": "Brand", "name": "Academia Taller Creativo"}, "category": c.get("category") or "Cursos virtuales en video", "offers": offer},
         {"@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": 1, "name": "Inicio", "item": SITE + "/"},
-            {"@type": "ListItem", "position": 2, "name": "Guías", "item": SITE + "/#guias"},
+            {"@type": "ListItem", "position": 2, "name": "Cursos", "item": SITE + "/#guias"},
             {"@type": "ListItem", "position": 3, "name": c["title"], "item": url}]}]}
 
 
@@ -660,7 +660,7 @@ def build_course_pages():
 # ---------------------------------------------------------------- portada ---
 def build_index():
     cat = fetch_catalog()
-    cards = '\n        <p class="note" id="guias-loading">Cargando las guías…</p><noscript><p class="note">Activa JavaScript para ver el catálogo de guías.</p></noscript>'
+    cards = '\n        <p class="note" id="guias-loading">Cargando los cursos…</p><noscript><p class="note">Activa JavaScript para ver el catálogo de cursos.</p></noscript>'
     packs = ""
     banner = ""
     min_cop = 24000
@@ -671,19 +671,19 @@ def build_index():
         banner = presale_banner(cat["courses"])
         packs = "\n        " + "\n        ".join(pack_html(b, by_slug) for b in cat["bundles"])
         min_cop = min(float(c["price_cop"]) for c in cat["courses"])
-        ld_graph.append({"@type": "ItemList", "name": "Guías de la Academia Taller Creativo", "itemListElement": [
+        ld_graph.append({"@type": "ItemList", "name": "Cursos de la Academia Taller Creativo", "itemListElement": [
             {"@type": "ListItem", "position": i + 1, "url": f"{SITE}/guias/{c['slug']}", "name": c["title"]} for i, c in enumerate(cat["courses"])]})
     faq = faq_pairs()
     if faq:
         ld_graph.append({"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]})
-    desc = f"Aprende dibujo, pintura, jabones y velas artesanales desde cero con guías en PDF paso a paso. Desde {money(min_cop, 'cop')}, acceso inmediato y garantía de 7 días."
+    desc = f"Aprende dibujo, pintura, jabones y velas artesanales desde cero con cursos virtuales en video, paso a paso. Desde {money(min_cop, 'cop')}, acceso inmediato y garantía de 7 días."
     hero = read("hero.html")
     if cat["ok"]:
         min_usd = min(float(c["price_usd"]) for c in cat["courses"])
         hero = hero.replace("Desde COP $24.000", "Desde " + money(min_cop, "cop")).replace("Desde US$6", "Desde " + money(min_usd, "usd"))
-    kws = ("guías de dibujo, guías de pintura, jabones artesanales, velas artesanales, curso de dibujo desde cero, aprender a pintar, "
-           "cómo hacer jabones, cómo hacer velas, guías en PDF, academia online, manualidades, emprender con manualidades, Taller Creativo")
-    body = f"""{head("Guías de dibujo, pintura, jabones y velas | Taller Creativo", desc, "/", ld_script({"@context": "https://schema.org", "@graph": ld_graph}), None, kws)}
+    kws = ("cursos virtuales de dibujo, cursos virtuales de pintura, jabones artesanales, velas artesanales, curso de dibujo desde cero, aprender a pintar, "
+           "cómo hacer jabones, cómo hacer velas, cursos en video, academia online, manualidades, emprender con manualidades, Taller Creativo")
+    body = f"""{head("Cursos virtuales en video de dibujo, pintura, jabones y velas | Taller Creativo", desc, "/", ld_script({"@context": "https://schema.org", "@graph": ld_graph}), None, kws)}
 {header(True)}
 <main id="inicio">
 
@@ -693,8 +693,8 @@ def build_index():
   <!-- CATALOGO -->
   <section class="section" id="guias">
     <div class="wrap">
-      <h2>Nuestras guías</h2>
-      <p class="sub">Guías descargables en PDF, paso a paso y con diagramas reales, para aprender rápido y, si quieres, convertirlo en un ingreso extra. Elige una o llévate varias y el mejor precio se aplica solo.</p>
+      <h2>Nuestros cursos virtuales</h2>
+      <p class="sub">Cursos virtuales en video, paso a paso, con guía en PDF de apoyo, para aprender rápido y, si quieres, convertirlo en un ingreso extra. Elige uno o llévate varios y el mejor precio se aplica solo.</p>
       <p class="presale-banner" id="presale-banner"{"" if banner else " hidden"}>{banner}</p>
       <div class="currency" role="group" aria-label="Moneda">
         <button type="button" data-cur="cop" aria-pressed="true">COP Pesos</button>
@@ -702,12 +702,12 @@ def build_index():
       </div>
       <div class="guias" id="guias-grid">{cards}
       </div>
-      <h3 class="chips-title">Cada guía incluye</h3>
+      <h3 class="chips-title">Cada curso incluye</h3>
       <div class="bonus-strip">
-        <span>Guía de materiales</span><span>Ejercicios extra por módulo</span><span>Plantillas de trabajo imprimibles</span>
+        <span>Clases en video</span><span>Guía de materiales</span><span>Ejercicios extra por módulo</span><span>Plantillas de trabajo imprimibles</span>
         <span>Guía de costos y precio de venta</span><span>Banco de referencias</span><span>Certificado digital</span>
       </div>
-      <p class="note">Las guías se entregan en PDF y, cuando una lección tiene video, lo ves en tu zona de alumnos. Los videos nuevos de una guía que ya compraste son sin costo extra.</p>
+      <p class="note">Los cursos son en video: los ves en tu zona de alumnos, a tu ritmo, y puedes descargar la guía en PDF de apoyo. Los videos nuevos de un curso que ya compraste son sin costo extra.</p>
     </div>
   </section>
 
@@ -715,7 +715,7 @@ def build_index():
   <section class="section alt" id="paquetes">
     <div class="wrap">
       <h2>Paquetes con descuento</h2>
-      <p class="sub">Llévate más guías y paga menos por cada una. También puedes armar tu propio paquete: agrega al carrito las guías que quieras.</p>
+      <p class="sub">Llévate más cursos y paga menos por cada uno. También puedes armar tu propio paquete: agrega al carrito los cursos que quieras.</p>
       <div class="packs" id="packs-grid">{packs}
       </div>
       <p class="note">¿Quieres otra combinación? <a href="#" data-wa="Hola, quiero armar un paquete a mi medida de la Academia Taller Creativo">Escríbenos por WhatsApp</a> y te ayudamos.</p>
@@ -727,9 +727,9 @@ def build_index():
     <div class="wrap">
       <h2>Así de fácil</h2>
       <ol class="steps">
-        <li><b>Elige tus guías</b><span>Agrega al carrito una o varias. El descuento por cantidad se aplica solo.</span></li>
+        <li><b>Elige tus cursos</b><span>Agrega al carrito una o varias. El descuento por cantidad se aplica solo.</span></li>
         <li><b>Paga como prefieras</b><span>Con tarjeta en dólares, en pesos o por WhatsApp. Pago seguro.</span></li>
-        <li><b>Recibe y crea</b><span>Apenas se confirma el pago recibes tu guía en PDF para usar en el celular o impresa.</span></li>
+        <li><b>Recibe y crea</b><span>Apenas se confirma el pago entras a tu zona de alumnos y ves tus cursos en video desde el celular o el computador.</span></li>
       </ol>
     </div>
   </section>
@@ -739,8 +739,8 @@ def build_index():
   <section class="cta" id="contacto">
     <div class="wrap cta-in">
       <h2>Quiero aprender y crear</h2>
-      <p>Tu primer dibujo, tu primer cuadro, tu primer jabón y tu primera vela están a una guía de distancia.</p>
-      <a class="btn btn-light" href="#guias">Ver las guías</a>{' <a class="btn btn-light" href="/entrar?registro=1">Únete gratis</a>' if SHOW_JOIN else ''}
+      <p>Tu primer dibujo, tu primer cuadro, tu primer jabón y tu primera vela están a un curso de distancia.</p>
+      <a class="btn btn-light" href="#guias">Ver los cursos</a>{' <a class="btn btn-light" href="/entrar?registro=1">Únete gratis</a>' if SHOW_JOIN else ''}
       <p class="cta-wa"><a href="#" data-wa="Hola, quiero información de la Academia Taller Creativo">¿Dudas? Escríbenos por WhatsApp</a></p>
     </div>
   </section>
@@ -752,11 +752,11 @@ def build_index():
 # ------------------------------------------------------------ página guía ---
 def build_guia_template():
     """guia.html: plantilla única de todos los cursos (/guias/<curso>). js/catalog.js la llena con lo publicado."""
-    title = "Guía en PDF · Academia Taller Creativo"
-    desc = "Guía digital en PDF, paso a paso y desde cero. Acceso inmediato y garantía de 7 días."
+    title = "Curso virtual en video · Academia Taller Creativo"
+    desc = "Curso virtual en video, paso a paso y desde cero, con guía en PDF de apoyo. Acceso inmediato y garantía de 7 días."
     body = f"""{head(title, desc, "/guias", "")}
 {header(False)}
-<main id="course-root"><section class="section"><div class="wrap"><p class="note">Cargando la guía…</p></div></section></main>
+<main id="course-root"><section class="section"><div class="wrap"><p class="note">Cargando el curso…</p></div></section></main>
 <template id="course-static">
 {read('garantia.html')}
 {read('faq.html')}

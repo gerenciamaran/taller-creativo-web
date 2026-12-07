@@ -146,7 +146,7 @@
   // ---------- dibujo: tarjetas del catálogo ----------
   function topHtml(c, cls, href, label) {
     var cover = TC.coverUrl(c);
-    var inner = cover ? '<img src="' + esc(cover) + '" alt="Portada de la guía ' + esc(c.title) + '" loading="lazy" width="960" height="504">' : TC.icon(c.slug);
+    var inner = cover ? '<img src="' + esc(cover) + '" alt="Portada del curso ' + esc(c.title) + '" loading="lazy" width="960" height="504">' : TC.icon(c.slug);
     return '<a class="' + cls + (cover ? " has-cover" : " " + esc(c.grad)) + '" href="' + href + '" aria-label="' + esc(label) + '">' + inner + "</a>";
   }
   // Íconos: etiqueta de categoría sobre la portada (según el color del curso) y botón de reproducir.
@@ -156,7 +156,7 @@
   function courseCard(c) {
     var href = "/guias/" + encodeURIComponent(c.slug);
     var cover = TC.coverUrl(c);
-    var inner = cover ? '<img src="' + esc(cover) + '" alt="Portada de la guía ' + esc(c.title) + '" loading="lazy" width="960" height="504">' : TC.icon(c.slug);
+    var inner = cover ? '<img src="' + esc(cover) + '" alt="Portada del curso ' + esc(c.title) + '" loading="lazy" width="960" height="504">' : TC.icon(c.slug);
     var top = '<a class="guia-top ' + (cover ? "has-cover" : esc(c.grad)) + '" href="' + href + '" aria-label="Ver ' + esc(c.title) + '">' + inner +
       '<span class="g-play">' + svg(PLAY) + '</span><span class="g-cat">' + svg(CAT_ICON[c.grad] || CAT_ICON["g-draw"]) + esc(c.category || "Guía") + "</span>" +
       (TC.presale(c) ? '<span class="g-presale">' + esc(TC.presaleLabel(c)) + "</span>" : "") + "</a>";
@@ -214,29 +214,29 @@
     var ul = function (arr) { return (arr || []).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join(""); };
     root.innerHTML =
       '<section class="chero"><div class="wrap chero-in"><div class="chero-copy">' +
-      '<p class="crumbs"><a href="/">Inicio</a> › <a href="/#guias">Guías</a> › ' + esc(c.category || "Guía") + "</p>" +
-      (pre ? '<span class="pill pill-presale">' + esc(TC.presaleLabel(c)) + "</span> " : "") + '<span class="pill">Guía en PDF · ' + c.n_mod + " módulos · " + c.n_les + " lecciones</span>" +
+      '<p class="crumbs"><a href="/">Inicio</a> › <a href="/#guias">Cursos</a> › ' + esc(c.category || "Guía") + "</p>" +
+      (pre ? '<span class="pill pill-presale">' + esc(TC.presaleLabel(c)) + "</span> " : "") + '<span class="pill">Curso virtual en video · ' + c.n_mod + " módulos · " + c.n_les + " lecciones</span>" +
       "<h1>" + esc(c.title) + '</h1><p class="lead">' + esc(c.promise) + "</p>" +
       (c.who ? '<p class="who"><b>¿Para quién es?</b> ' + esc(c.who) + "</p>" : "") +
       '<ul class="ticks"><li>Paso a paso, sin experiencia previa</li><li>Ejercicio práctico al final de cada lección</li><li>' + (pre ? "Preventa: pagas hoy con " + String(Number(c.presale_percent)).replace(".", ",") + " % de descuento y el acceso se abre en el lanzamiento" : "Acceso inmediato tras el pago") + ' · Garantía de 7 días</li></ul></div>' +
-      '<aside class="buybox"><div class="buybox-cover ' + (cover ? "has-cover" : esc(c.grad)) + '">' + (cover ? '<img src="' + esc(cover) + '" alt="Portada de la guía ' + esc(c.title) + '">' : TC.icon(c.slug)) + "</div>" +
+      '<aside class="buybox"><div class="buybox-cover ' + (cover ? "has-cover" : esc(c.grad)) + '">' + (cover ? '<img src="' + esc(cover) + '" alt="Portada del curso ' + esc(c.title) + '">' : TC.icon(c.slug)) + "</div>" +
       '<div class="currency small" role="group" aria-label="Moneda"><button type="button" data-cur="cop" aria-pressed="true">COP Pesos</button><button type="button" data-cur="usd" aria-pressed="false">US$ Dólares</button></div>' +
       '<div class="buybox-price">' + TC.priceBlock(c, "b", "price") + "<span>Acceso de por vida</span></div>" + buy +
-      '<p class="buybox-deal">Con 2 o más guías pagas menos por cada una. <a href="/#paquetes">Ver paquetes</a></p>' +
-      '<ul class="buybox-list"><li>Guía completa en PDF</li><li>Plantillas y ejercicios extra</li><li>Certificado digital</li><li>Garantía de 7 días</li></ul></aside></div></section>' +
+      '<p class="buybox-deal">Con 2 o más cursos pagas menos por cada uno. <a href="/#paquetes">Ver paquetes</a></p>' +
+      '<ul class="buybox-list"><li>Curso completo en video</li><li>Guía en PDF de apoyo</li><li>Plantillas y ejercicios extra</li><li>Certificado digital</li><li>Garantía de 7 días</li></ul></aside></div></section>' +
       '<section class="section"><div class="wrap two-col"><div>' +
       (c.learn && c.learn.length ? '<h2 class="left">Lo que aprenderás</h2><ul class="learn">' + ul(c.learn) + "</ul>" : "") +
-      '<h2 class="left">Contenido de la guía</h2><p class="sub left">' + c.n_mod + " módulos · " + c.n_les + " lecciones, cada una con su ejercicio.</p><div class=\"mods\">" + mods + "</div></div>" +
+      '<h2 class="left">Contenido del curso</h2><p class="sub left">' + c.n_mod + " módulos · " + c.n_les + " lecciones, cada una con su ejercicio.</p><div class=\"mods\">" + mods + "</div></div>" +
       '<div class="side">' +
       (c.extras && c.extras.length ? '<div class="side-card"><h3>Qué incluye</h3><ul class="checks-sm">' + ul(c.extras) + "</ul></div>" : "") +
-      (c.kit && c.kit.length ? '<div class="side-card"><h3>Para empezar necesitas</h3><ul class="checks-sm">' + ul(c.kit) + '</ul><p class="mini">La guía te dice qué comprar según tu presupuesto. No necesitas experiencia previa.</p></div>' : "") +
-      '<div class="side-card soft"><h3>' + (pre ? "Cómo funciona la preventa" : "Entrega") + "</h3><p>" + (pre ? "Al pagar quedas inscrita con el descuento de preventa. Cuando abramos el curso verás la guía en PDF y sus lecciones en tu zona de alumnos, con el mismo correo." : "Apenas se confirma el pago recibes acceso a la guía en PDF y a sus lecciones en tu zona de alumnos. Si hay videos, los ves ahí mismo.") + "</p></div></div></div></section>" +
+      (c.kit && c.kit.length ? '<div class="side-card"><h3>Para empezar necesitas</h3><ul class="checks-sm">' + ul(c.kit) + '</ul><p class="mini">El curso te dice qué comprar según tu presupuesto. No necesitas experiencia previa.</p></div>' : "") +
+      '<div class="side-card soft"><h3>' + (pre ? "Cómo funciona la preventa" : "Entrega") + "</h3><p>" + (pre ? "Al pagar quedas inscrita con el descuento de preventa. Cuando abramos el curso verás sus lecciones en video y la guía en PDF en tu zona de alumnos, con el mismo correo." : "Apenas se confirma el pago entras con tu correo a tu zona de alumnos y ves el curso en video, lección por lección, con su guía en PDF de apoyo.") + "</p></div></div></div></section>" +
       (document.getElementById("course-static") ? document.getElementById("course-static").innerHTML : "") +
       (others.length ? '<section class="section"><div class="wrap"><h2>También te puede interesar</h2><div class="more">' + more + "</div></div></section>" : "") +
       '<div class="buybar"><div class="buybar-in"><div class="buybar-price"><small>' + esc(c.title) + "</small>" + TC.priceEl(c.price_cop, c.price_usd, "b") +
       '</div><button type="button" class="btn" data-add="' + esc(c.slug) + '" data-label="' + (pre ? "Reservar" : "Agregar") + '"><span class="lbl">' + (pre ? "Reservar" : "Agregar") + '</span></button></div></div>';
 
-    var title = c.title + ": guía en PDF paso a paso | Taller Creativo";
+    var title = c.title + ": curso virtual en video, paso a paso | Taller Creativo";
     var desc = ((c.promise || c.short || "") + " " + c.n_mod + " módulos, " + c.n_les + " lecciones. " + (pre ? "Preventa con " + String(Number(c.presale_percent)).replace(".", ",") + " % de descuento y garantía de 7 días." : "Acceso inmediato y garantía de 7 días.")).trim();
     document.title = title;
     setMeta('meta[name="description"]', "content", desc);
@@ -264,7 +264,7 @@
       ld.textContent = JSON.stringify({ "@context": "https://schema.org", "@graph": [
         { "@type": "Course", name: c.title, description: c.promise || c.short || "", url: url, image: img, inLanguage: "es", educationalLevel: "Principiante", courseMode: "online", isAccessibleForFree: false,
           provider: { "@type": "Organization", name: "Academia Taller Creativo", url: "https://tallercreativo.com.co" }, teaches: c.learn || [], offers: offer },
-        { "@type": "Product", name: c.title + " (guía en PDF)", description: c.promise || c.short || "", image: img, brand: { "@type": "Brand", name: "Academia Taller Creativo" }, offers: offer },
+        { "@type": "Product", name: c.title + " (curso virtual en video)", description: c.promise || c.short || "", image: img, brand: { "@type": "Brand", name: "Academia Taller Creativo" }, offers: offer },
         { "@type": "BreadcrumbList", itemListElement: [
           { "@type": "ListItem", position: 1, name: "Inicio", item: "https://tallercreativo.com.co/" },
           { "@type": "ListItem", position: 2, name: "Guías", item: "https://tallercreativo.com.co/#guias" },
