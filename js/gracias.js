@@ -6,6 +6,9 @@
 
   var qs = new URLSearchParams(location.search);
   var ref = (qs.get("ref") || "").trim();
+  // Wompi agrega ?id=<transacción> al volver; la función lo verifica contra el pedido (referencia, moneda y monto).
+  var txId = (qs.get("id") || "").trim();
+  if (!/^\d{3,10}-\d{6,12}-\d{3,8}$/.test(txId)) txId = "";
   var $ = function (id) { return document.getElementById(id); };
   var title = $("g-title"), lead = $("g-lead"), items = $("g-items"), actions = $("g-actions"), help = $("g-help");
   var tries = 0, MAX_TRIES = 18;   // ~90 s revisando cada 5 s
@@ -79,7 +82,7 @@
 
   function poll() {
     tries += 1;
-    TC.fn("wompi-confirm", { reference: ref }).then(function (res) {
+    TC.fn("wompi-confirm", txId ? { reference: ref, txId: txId } : { reference: ref }).then(function (res) {
       if (!res.ok) throw new Error("fn");
       if (show(res.data)) return;
       if (tries >= MAX_TRIES) {

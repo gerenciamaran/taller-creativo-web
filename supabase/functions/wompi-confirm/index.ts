@@ -21,7 +21,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Método no permitido" }, 405);
 
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-  let body: { reference?: unknown } = {};
+  let body: { reference?: unknown; txId?: unknown } = {};
   try { body = await req.json(); } catch (_) { /* cuerpo vacío */ }
   const reference = typeof body.reference === "string" ? body.reference.trim() : "";
 
@@ -30,13 +30,25 @@ Deno.serve(async (req) => {
   if (!pub) return json({ error: "Los pagos no están configurados." }, 503);
   const base = pub.startsWith("pub_prod_") ? "https://production.wompi.co/v1" : "https://sandbox.wompi.co/v1";
 
-  async function check(o: Order): Promise<string> {
+  // Wompi le agrega ?id=<transacción> al enlace de regreso. Con la llave pública solo se puede consultar una transacción
+  // por su id (listar por referencia exige la llave privada y responde 401). Cada transacción se valida contra el pedido:
+  // misma referencia, misma moneda y mismo monto, así que un id ajeno o inventado no aprueba nada.
+  const TX_ID = /^\d{3,10}-\d{6,12}-\d{3,8}$/;
+
+  async function check(o: Order, txId?: string): Promise<string> {
     if (o.status === "APPROVED") return "APPROVED";
     let txs: Array<{ id: string; status: string; amount_in_cents: number; currency: string; reference: string }> = [];
     try {
-      const r = await fetch(`${base}/transactions?reference=${encodeURIComponent(o.reference)}`, { headers: { Authorization: `Bearer ${pub}` } });
-      if (!r.ok) throw new Error("Wompi " + r.status);
-      txs = ((await r.json()).data ?? []) as typeof txs;
+      if (txId) {
+        const r = await fetch(`${base}/transactions/${txId}`, { headers: { Authorization: `Bearer ${pub}` } });
+        if (!r.ok) throw new Error("Wompi " + r.status);
+        const d = (await r.json()).data;
+        txs = d ? [d] : [];
+      } else {
+        const r = await fetch(`${base}/transactions?reference=${encodeURIComponent(o.reference)}`, { headers: { Authorization: `Bearer ${pub}` } });
+        if (!r.ok) throw new Error("Wompi " + r.status);
+        txs = ((await r.json()).data ?? []) as typeof txs;
+      }
     } catch (e) {
       console.error("consulta a Wompi falló", o.reference, String(e));
       await sb.rpc("mark_order", { p_ref: o.reference, p_status: o.status });
@@ -70,7 +82,8 @@ Deno.serve(async (req) => {
   if (reference) {
     const { data: o } = await sb.from("orders").select("reference,amount_cents,currency,status,created_at").eq("reference", reference).maybeSingle();
     if (!o) return json({ status: "NOT_FOUND" });
-    await check(o as Order);
+    const tx = typeof body.txId === "string" && TX_ID.test(body.txId.trim()) ? body.txId.trim() : undefined;
+    await check(o as Order, tx);
     const { data: st } = await sb.rpc("order_status", { p_ref: reference });
     return json(st);
   }

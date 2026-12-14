@@ -38,6 +38,9 @@ async function saveSetting(key: string, value: string) {
   await sb.from("academy_settings").upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: "key" });
 }
 
+// Alegra devuelve las listas como arreglo o como { total, results }.
+const rows = (x: Any): Any[] => (Array.isArray(x) ? x : (x?.results ?? x?.data ?? []));
+
 class AlegraError extends Error {}
 
 function alegraClient(email: string, token: string) {
@@ -83,7 +86,7 @@ async function resolveTaxId(al: ReturnType<typeof alegraClient>): Promise<string
   const saved = await setting("alegra_tax_id");
   if (saved) return saved;
   const taxes: Any[] = await al("GET", "/taxes?limit=30");
-  const iva = (Array.isArray(taxes) ? taxes : []).find((t) =>
+  const iva = rows(taxes).find((t) =>
     t.status !== "inactive" && Number(t.percentage) === IVA_PERCENT && /iva/i.test(`${t.type ?? ""} ${t.name ?? ""}`) && !/rete|ica/i.test(String(t.name ?? "")));
   if (!iva) throw new AlegraError(`No encontré el impuesto IVA ${IVA_PERCENT}% en Alegra. Revísalo en Configuración → Impuestos o guarda su id en academy_settings (alegra_tax_id).`);
   await saveSetting("alegra_tax_id", String(iva.id));
@@ -94,7 +97,7 @@ async function resolveItemId(al: ReturnType<typeof alegraClient>, taxId: string)
   const saved = await setting("alegra_item_id");
   if (saved) return saved;
   const found: Any[] = await al("GET", `/items?query=${ITEM_REF}&limit=30`);
-  let item = (Array.isArray(found) ? found : []).find((i) => i.reference === ITEM_REF);
+  let item = rows(found).find((i) => i.reference === ITEM_REF);
   if (!item) {
     item = await al("POST", "/items", {
       name: "Guía digital Taller Creativo", reference: ITEM_REF, type: "service", price: 1000, tax: [{ id: taxId }],
@@ -108,7 +111,7 @@ async function resolveItemId(al: ReturnType<typeof alegraClient>, taxId: string)
 async function resolveTemplate(al: ReturnType<typeof alegraClient>): Promise<{ id: string; electronic: boolean } | null> {
   const saved = await setting("alegra_template_id");
   const list: Any[] = await al("GET", "/number-templates?documentType=invoice");
-  const arr = Array.isArray(list) ? list.filter((n) => n.status !== "inactive") : [];
+  const arr = rows(list).filter((n) => n.status !== "inactive");
   if (saved) {
     const t = arr.find((n) => String(n.id) === saved);
     return { id: saved, electronic: !!t?.isElectronic };
@@ -121,7 +124,7 @@ async function resolveTemplate(al: ReturnType<typeof alegraClient>): Promise<{ i
 async function ensureContact(al: ReturnType<typeof alegraClient>, o: Claimed): Promise<string> {
   const num = o.buyer_id_number;
   const found: Any[] = await al("GET", `/contacts?type=client&identification=${encodeURIComponent(num)}&limit=30`);
-  const hit = (Array.isArray(found) ? found : []).find((c) => {
+  const hit = rows(found).find((c) => {
     const n = String(c.identificationObject?.number ?? c.identification ?? "").replace(/\D/g, "");
     return n === num.replace(/\D/g, "") || String(c.identification ?? "") === num;
   });
@@ -192,7 +195,7 @@ async function invoiceOrder(al: ReturnType<typeof alegraClient>, o: Claimed): Pr
   // Si un intento anterior alcanzó a crear la factura (p. ej. quedó en borrador por un error de la DIAN), se retoma esa.
   let inv: Any = null;
   const prev: Any[] = await al("GET", `/invoices?client_id=${encodeURIComponent(clientId)}&order_field=id&order_direction=DESC&limit=30`);
-  inv = (Array.isArray(prev) ? prev : []).find((i) => String(i.observations ?? "").includes(o.reference) && i.status !== "void") ?? null;
+  inv = rows(prev).find((i) => String(i.observations ?? "").includes(o.reference) && i.status !== "void") ?? null;
 
   if (!inv) {
     const pm = (await wompiMethod(o.wompi_tx_id)) ?? ((await setting("alegra_payment_method")) || "CREDIT_CARD");
